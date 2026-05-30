@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ollama Local Adapter Dev Log</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #111827; }
+    main { max-width: 920px; margin: 0 auto; padding: 32px 20px; }
+    h1 { font-size: 28px; margin: 0 0 8px; }
+    h2 { font-size: 18px; margin-top: 28px; }
+    .status { display: inline-block; border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 12px; }
+    .pass { color: #065f46; background: #d1fae5; }
+    code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+    li { margin: 6px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Ollama Local Adapter Dev Log</h1>
+  <p><span class="status pass">Pass</span> Dev implementation completed.</p>
+  <h2>Files Added</h2>
+  <ul>
+    <li><code>packages/adapters/ollama-local/package.json</code></li>
+    <li><code>packages/adapters/ollama-local/tsconfig.json</code></li>
+    <li><code>packages/adapters/ollama-local/src/index.ts</code></li>
+    <li><code>packages/adapters/ollama-local/src/server/execute.ts</code></li>
+    <li><code>packages/adapters/ollama-local/src/server/models.ts</code></li>
+    <li><code>packages/adapters/ollama-local/src/server/test.ts</code></li>
+    <li><code>packages/adapters/ollama-local/src/server/index.ts</code></li>
+    <li><code>packages/adapters/ollama-local/src/ui-parser.js</code></li>
+  </ul>
+  <h2>Implementation Notes</h2>
+  <ul>
+    <li>Adapter type is <code>ollama_local</code>.</li>
+    <li>Default model is <code>gemma4-agent:e4b</code>.</li>
+    <li>Cheap model profile also uses <code>gemma4-agent:e4b</code>.</li>
+    <li>Kimi target is included as <code>kimi-k2.6</code> and fails environment test until installed.</li>
+    <li>Transcript parser is self-contained CommonJS-style source for the sandboxed parser worker.</li>
+  </ul>
+</main>
+</body>
+</html>

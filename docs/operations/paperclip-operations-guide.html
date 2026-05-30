@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paperclip 운영 노트</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5d6b82;
+      --line: #d8dee9;
+      --bg: #f7f9fc;
+      --panel: #ffffff;
+      --green: #0f7a3b;
+      --amber: #b26b00;
+      --red: #b42318;
+      --blue: #185abc;
+      --teal: #0f766e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+      line-height: 1.55;
+    }
+    main { max-width: 1180px; margin: 0 auto; padding: 28px; }
+    header {
+      background: #101828;
+      color: white;
+      padding: 28px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    h1, h2, h3 { margin: 0; letter-spacing: 0; }
+    h1 { font-size: 30px; }
+    h2 { font-size: 21px; margin-bottom: 12px; }
+    h3 { font-size: 16px; margin-bottom: 8px; }
+    p { margin: 8px 0; }
+    code {
+      background: #edf2f7;
+      color: #1f2937;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.94em;
+    }
+    .meta { color: #d6e0f0; margin-top: 10px; }
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 20px;
+      margin: 16px 0;
+    }
+    .grid { display: grid; gap: 12px; }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+    }
+    .kpi { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .kpi strong { font-size: 22px; }
+    .tag {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .pass { color: var(--green); }
+    .pending { color: var(--amber); }
+    .fail { color: var(--red); }
+    .tag.pass { background: #e8f5ee; border-color: #b8dfc8; }
+    .tag.pending { background: #fff4df; border-color: #f0c36d; }
+    .tag.cloud { background: #e9f1ff; border-color: #bdd2ff; color: var(--blue); }
+    .tag.local { background: #e7f5f3; border-color: #addbd5; color: var(--teal); }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid var(--line); padding: 9px; text-align: left; vertical-align: top; }
+    th { background: #f0f4f8; }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      align-items: stretch;
+      margin-top: 10px;
+    }
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdff;
+      min-height: 110px;
+      position: relative;
+    }
+    .step:not(:last-child)::after {
+      content: ">";
+      position: absolute;
+      right: -10px;
+      top: 42%;
+      color: #667085;
+      font-weight: 700;
+    }
+    .stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .lane { border-top: 4px solid #7aa2d6; }
+    .lane.local { border-top-color: var(--teal); }
+    .lane.ops { border-top-color: var(--amber); }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    .small { color: var(--muted); font-size: 13px; }
+    .warning {
+      border-left: 4px solid var(--amber);
+      background: #fff8ea;
+      padding: 10px 12px;
+      border-radius: 6px;
+    }
+    @media (max-width: 860px) {
+      main { padding: 16px; }
+      .grid.cols-2, .grid.cols-3, .stack, .flow { grid-template-columns: 1fr; }
+      .step::after { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Paperclip 운영 노트</h1>
+      <p class="meta">작성일: 2026-05-31 KST · 대상: HAH 회사 보드 · 접속: <code>http://100.71.248.32:3100</code></p>
+      <p>목표는 Paperclip 에이전트를 장시간 운영하면서 비용을 낮추고, 실패 시 로컬 모델로 업무를 이어갈 수 있게 만드는 것입니다.</p>
+    </header>
+
+    <section class="section">
+      <h2>1. 현재 결론</h2>
+      <div class="grid cols-3">
+        <div class="card">
+          <div class="kpi"><span>서버</span><strong class="pass">OK</strong></div>
+          <p class="small">Tailnet 주소 <code>100.71.248.32:3100</code>에서 authenticated/private 모드로 실행합니다.</p>
+        </div>
+        <div class="card">
+          <div class="kpi"><span>기본 클라우드 모델</span><strong>Free</strong></div>
+          <p><code>opencode/deepseek-v4-flash-free</code></p>
+          <p class="small">실제 probe에서 <code>cost: 0</code>으로 응답했습니다.</p>
+        </div>
+        <div class="card">
+          <div class="kpi"><span>로컬 fallback</span><strong>Gemma</strong></div>
+          <p><code>ollama_local</code> + <code>gemma4-agent:e4b</code></p>
+          <p class="small">네트워크/클라우드 비용 없이 요약, QA, 반복 작업에 사용합니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>2. 전체 구조</h2>
+      <div class="stack">
+        <div class="card lane">
+          <h3>Board / API</h3>
+          <p>운영자는 브라우저에서 보드를 보고 이슈, 에이전트, 실행 로그를 관리합니다.</p>
+          <p><code>/api/health</code>가 운영 상태의 1차 기준입니다.</p>
+        </div>
+        <div class="card lane ops">
+          <h3>Paperclip Server</h3>
+          <p>Express API, heartbeat, issue recovery, adapter registry, plugin loader를 담당합니다.</p>
+          <p>개발 실행은 <code>pnpm dev -- --bind custom --bind-host 100.71.248.32</code>입니다.</p>
+        </div>
+        <div class="card lane local">
+          <h3>Adapters / Models</h3>
+          <p><code>opencode_local</code>은 클라우드/코딩 에이전트 모델을 실행합니다.</p>
+          <p><code>ollama_local</code>은 로컬 Ollama 모델을 호출합니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>3. 실행 흐름</h2>
+      <div class="flow">
+        <div class="step"><h3>1. 이슈 발생</h3><p>보드 이슈, recovery wake, comment wake가 실행 요청을 만듭니다.</p></div>
+        <div class="step"><h3>2. 에이전트 선택</h3><p>CEO, CTO, FoundingEngineer 또는 Gemma worker가 배정됩니다.</p></div>
+        <div class="step"><h3>3. Adapter 실행</h3><p><code>opencode_local</code> 또는 <code>ollama_local</code>이 모델을 호출합니다.</p></div>
+        <div class="step"><h3>4. 결과 기록</h3><p>heartbeat run, event, issue lock, workspace 상태가 DB에 저장됩니다.</p></div>
+        <div class="step"><h3>5. 다음 행동</h3><p>성공, 실패, 재시도, manual approval 중 하나로 이어집니다.</p></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>4. 모델 운영 정책</h2>
+      <table>
+        <thead>
+          <tr><th>역할</th><th>Adapter</th><th>모델</th><th>용도</th><th>비용 정책</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CEO / CTO / FoundingEngineer</td>
+            <td><code>opencode_local</code></td>
+            <td><code>opencode/deepseek-v4-flash-free</code></td>
+            <td>기본 고성능 자동 운영</td>
+            <td><span class="tag cloud">무료 클라우드 우선</span></td>
+          </tr>
+          <tr>
+            <td>Cheap profile</td>
+            <td><code>opencode_local</code></td>
+            <td><code>opencode/deepseek-v4-flash-free</code></td>
+            <td>recovery/status/저비용 wake</td>
+            <td><span class="tag cloud">무료 고정</span></td>
+          </tr>
+          <tr>
+            <td>CMO / UXDesigner / QAWorker</td>
+            <td><code>ollama_local</code></td>
+            <td><code>gemma4-agent:e4b</code></td>
+            <td>요약, QA, 반복 작업, fallback 분석</td>
+            <td><span class="tag local">로컬</span></td>
+          </tr>
+          <tr>
+            <td>고난도 승격</td>
+            <td><code>opencode_local</code></td>
+            <td><code>nvidia/deepseek-ai/deepseek-v4-pro</code></td>
+            <td>무료 모델이 부족한 어려운 작업</td>
+            <td><span class="tag pending">명시적 사용</span></td>
+          </tr>
+          <tr>
+            <td>OpenRouter 후보</td>
+            <td>OpenRouter provider</td>
+            <td><code>deepseek/deepseek-v4-pro</code> 등</td>
+            <td>가성비 유료 routing, provider fallback</td>
+            <td><span class="tag pending">API key 필요</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2>5. 운영 명령</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>서버 시작</h3>
+          <p><code>pnpm dev -- --bind custom --bind-host 100.71.248.32</code></p>
+          <p class="small">루트 <code>.env</code>를 dev runner가 자동 로드합니다.</p>
+        </div>
+        <div class="card">
+          <h3>헬스체크</h3>
+          <p><code>curl -fsS http://100.71.248.32:3100/api/health</code></p>
+          <p class="small">정상 응답: <code>{"status":"ok"}</code></p>
+        </div>
+        <div class="card">
+          <h3>Ollama 모델 확인</h3>
+          <p><code>ollama list</code></p>
+          <p class="small"><code>gemma4-agent:e4b</code>가 있어야 로컬 fallback lane이 동작합니다.</p>
+        </div>
+        <div class="card">
+          <h3>OpenCode 후보 확인</h3>
+          <p><code>opencode models</code></p>
+          <p class="small"><code>opencode/deepseek-v4-flash-free</code>가 기본 무료 cloud 후보입니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>6. 장애 대응</h2>
+      <table>
+        <thead>
+          <tr><th>증상</th><th>의미</th><th>조치</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>/api/health</code> 실패</td>
+            <td>서버 또는 embedded PostgreSQL 문제</td>
+            <td><code>pnpm dev:list</code>, <code>pnpm dev:stop</code> 후 재시작</td>
+          </tr>
+          <tr>
+            <td><code>process_detached</code></td>
+            <td>서버 재시작 중 child process handle을 잃음</td>
+            <td>남은 <code>opencode run</code> PID를 종료하고 run을 마감</td>
+          </tr>
+          <tr>
+            <td><code>gpt-5.1-codex-mini</code> 오류</td>
+            <td>cheap profile이 지원 안 되는 기본값으로 빠짐</td>
+            <td>agent runtime <code>modelProfiles.cheap</code>을 무료 DeepSeek로 고정</td>
+          </tr>
+          <tr>
+            <td>OpenRouter 사용 불가</td>
+            <td>provider/API key 미설정</td>
+            <td><code>opencode /connect</code>에서 OpenRouter key 연결</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2>7. 비용 의사결정 규칙</h2>
+      <ol>
+        <li>기본은 무료 cloud: <code>opencode/deepseek-v4-flash-free</code>.</li>
+        <li>요약, QA, 반복 작업은 로컬: <code>gemma4-agent:e4b</code>.</li>
+        <li>무료 모델 품질이 부족한 작업만 Pro 모델로 승격합니다.</li>
+        <li>OpenRouter는 API key 연결 후 가격/품질/쿼터를 비교해 유료 후보로 사용합니다.</li>
+      </ol>
+      <div class="warning">
+        <strong>주의:</strong> 현재 Paperclip은 한 run 안에서 <code>opencode_local</code> 실패 시 <code>ollama_local</code>로 자동 adapter 전환하는 기능이 없습니다. 로컬 fallback은 별도 worker lane으로 운영합니다.
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>8. 현재 파일/산출물</h2>
+      <ul>
+        <li><code>packages/adapters/ollama-local</code>: 로컬 Ollama adapter plugin</li>
+        <li><code>specs/cost-optimized-agent-model-policy.md</code>: 비용 최적화 모델 정책</li>
+        <li><code>specs/deepseek-gemma-failover-spec.md</code>: DeepSeek/Gemma fallback 설계</li>
+        <li><code>reports/20260531-074730-cost-model-policy.html</code>: 모델 정책 적용 리포트</li>
+        <li><code>docs/operations/paperclip-operations-guide.html</code>: 이 시각 운영 노트</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

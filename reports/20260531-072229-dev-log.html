@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Paperclip Normal Operations Dev Log</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 32px; color: #172033; line-height: 1.55; }
+    h1, h2 { margin: 0 0 12px; }
+    section { margin: 24px 0; }
+    .pass { color: #0f7a3b; font-weight: 700; }
+    .pending { color: #b26b00; font-weight: 700; }
+    .fail { color: #b42318; font-weight: 700; }
+    code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+    th, td { border: 1px solid #d8dee9; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f6f8fb; }
+  </style>
+</head>
+<body>
+  <h1>Paperclip Normal Operations Dev Log</h1>
+  <p><strong>Timestamp:</strong> 2026-05-31 07:22 KST</p>
+  <p><strong>Status:</strong> <span class="pass">Pass with external-provider pending items</span></p>
+
+  <section>
+    <h2>Changes</h2>
+    <ul>
+      <li>Added root <code>.env</code> loading to <code>scripts/dev-runner.ts</code> so the dev server can boot with <code>BETTER_AUTH_SECRET</code> without manual shell injection.</li>
+      <li>Kept the <code>ollama_local</code> external adapter registered from <code>packages/adapters/ollama-local</code>.</li>
+      <li>Configured high-capability agents to use <code>opencode_local</code> with <code>nvidia/deepseek-ai/deepseek-v4-pro</code>.</li>
+      <li>Pinned high-capability agents' <code>cheap</code> model profile to the same DeepSeek fallback model to avoid unsupported <code>gpt-5.1-codex-mini</code>.</li>
+      <li>Configured low-cost workers to use <code>ollama_local</code> with <code>gemma4-agent:e4b</code>.</li>
+      <li>Created <code>QAWorker</code> on <code>ollama_local/gemma4-agent:e4b</code>.</li>
+      <li>Created <code>KimiWorker</code> on <code>opencode/kimi-k2.6</code>, paused because billing/payment setup is still required.</li>
+      <li>Terminated stale detached DeepSeek processes from the pre-cleanup restart window; the affected runs were closed as <code>process_lost</code> and fresh DeepSeek runs started under the current server.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Runtime State</h2>
+    <table>
+      <thead><tr><th>Lane</th><th>Adapter</th><th>Model</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>CEO / CTO / FoundingEngineer</td><td><code>opencode_local</code></td><td><code>nvidia/deepseek-ai/deepseek-v4-pro</code></td><td class="pass">Running</td></tr>
+        <tr><td>CMO / UXDesigner / UXDesigner 2 / QAWorker</td><td><code>ollama_local</code></td><td><code>gemma4-agent:e4b</code></td><td class="pass">Idle, ready</td></tr>
+        <tr><td>KimiWorker</td><td><code>opencode_local</code></td><td><code>opencode/kimi-k2.6</code></td><td class="pending">Paused, payment required</td></tr>
+        <tr><td>Exact OpenRouter DeepSeek</td><td>OpenRouter provider</td><td><code>deepseek/deepseek-v4-pro</code></td><td class="pending">Credential required</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Notes</h2>
+    <p>The operational DeepSeek route is currently Nvidia via OpenCode, not the exact OpenRouter model ID requested by the operator. The exact OpenRouter route can be switched after OpenRouter credentials are configured. No active run is using the unsupported mini model.</p>
+  </section>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Paperclip 정상 운영 활성화 - Archi Plan</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; margin: 32px; color: #17202a; }
+    h1, h2 { margin: 0.8em 0 0.35em; }
+    .status { display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 700; background: #f59e0b; color: #111827; }
+    table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+    th, td { border: 1px solid #d0d7de; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f6f8fa; }
+    code { background: #f6f8fa; padding: 2px 4px; border-radius: 4px; }
+    .pass { color: #166534; font-weight: 700; }
+    .warn { color: #92400e; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Paperclip 정상 운영 활성화 - Archi Plan</h1>
+  <p><span class="status">Pending</span></p>
+  <h2>결론</h2>
+  <p>로컬 Gemma 운영 경로는 준비되어 있습니다. DeepSeek/OpenRouter 경로는 OpenRouter 인증값이 없어 아직 확정 실행할 수 없습니다.</p>
+  <h2>운영 라우팅</h2>
+  <table>
+    <tr><th>역할</th><th>어댑터</th><th>모델</th><th>상태</th></tr>
+    <tr><td>QA/요약/반복</td><td><code>ollama_local</code></td><td><code>gemma4-agent:e4b</code></td><td class="pass">가능</td></tr>
+    <tr><td>로컬/고성능 워커</td><td><code>opencode_local</code></td><td><code>opencode/kimi-k2.6</code></td><td class="pass">가능</td></tr>
+    <tr><td>CEO/아키/고난도 Dev</td><td><code>opencode_local</code></td><td><code>deepseek/deepseek-v4-pro</code> via OpenRouter</td><td class="warn">API 키 필요</td></tr>
+    <tr><td>DeepSeek 대체</td><td><code>opencode_local</code></td><td><code>nvidia/deepseek-ai/deepseek-v4-pro</code></td><td class="pass">모델 목록 확인</td></tr>
+  </table>
+  <h2>실행 순서</h2>
+  <ol>
+    <li><code>ollama_local</code> 패키지 빌드/검증.</li>
+    <li>Paperclip 외부 어댑터 스토어에 로컬 경로 등록.</li>
+    <li>Paperclip dev 서버 시작.</li>
+    <li>Health/API/adapter inventory 검증.</li>
+    <li>OpenRouter 키 제공 시 DeepSeek exact route 검증.</li>
+  </ol>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ollama Local Adapter QA Report</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #111827; }
+    main { max-width: 920px; margin: 0 auto; padding: 32px 20px; }
+    h1 { font-size: 28px; margin: 0 0 8px; }
+    h2 { font-size: 18px; margin-top: 28px; }
+    .status { display: inline-block; border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 12px; }
+    .pass { color: #065f46; background: #d1fae5; }
+    .fail { color: #991b1b; background: #fee2e2; }
+    code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; background: white; border: 1px solid #e5e7eb; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Ollama Local Adapter QA Report</h1>
+  <p><span class="status pass">Pass</span> QA passed for the implemented adapter package.</p>
+  <h2>Checks</h2>
+  <table>
+    <tr><th>Check</th><th>Status</th><th>Result</th></tr>
+    <tr><td><code>pnpm --filter @paperclipai/adapter-ollama-local typecheck</code></td><td><span class="status pass">Pass</span></td><td>No TypeScript errors.</td></tr>
+    <tr><td><code>pnpm --filter @paperclipai/adapter-ollama-local build</code></td><td><span class="status pass">Pass</span></td><td>Dist output generated.</td></tr>
+    <tr><td>Environment test: <code>gemma4-agent:e4b</code></td><td><span class="status pass">Pass</span></td><td>Ollama reachable, model installed.</td></tr>
+    <tr><td>Environment test: <code>kimi-k2.6</code></td><td><span class="status fail">Fail</span></td><td>Expected fail: model not installed in Ollama.</td></tr>
+    <tr><td>Real execution: <code>gemma4-agent:e4b</code></td><td><span class="status pass">Pass</span></td><td>Returned: “페이퍼클립 올라마 어댑터가 작동합니다.”</td></tr>
+  </table>
+  <h2>Residual Risk</h2>
+  <p>This adapter is chat-only. It cannot perform autonomous code edits unless paired with a tool-capable local agent runtime in a later adapter version.</p>
+</main>
+</body>
+</html>

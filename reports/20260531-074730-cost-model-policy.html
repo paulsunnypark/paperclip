@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Cost-Optimized Model Policy</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 32px; color: #172033; line-height: 1.55; }
+    h1, h2 { margin: 0 0 12px; }
+    section { margin: 24px 0; }
+    .pass { color: #0f7a3b; font-weight: 700; }
+    .pending { color: #b26b00; font-weight: 700; }
+    code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+    th, td { border: 1px solid #d8dee9; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f6f8fb; }
+  </style>
+</head>
+<body>
+  <h1>Cost-Optimized Model Policy</h1>
+  <p><strong>Timestamp:</strong> 2026-05-31 07:47 KST</p>
+  <p><strong>Status:</strong> <span class="pass">Applied</span></p>
+
+  <section>
+    <h2>Decision</h2>
+    <p>Continuous high-capability agents now use <code>opencode/deepseek-v4-flash-free</code> as the default free cloud model. Local Gemma remains the fallback/low-cost worker lane.</p>
+  </section>
+
+  <section>
+    <h2>Configuration</h2>
+    <table>
+      <thead><tr><th>Lane</th><th>Model</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>CEO / CTO / FoundingEngineer</td><td><code>opencode/deepseek-v4-flash-free</code></td><td class="pass">Primary</td></tr>
+        <tr><td>Cheap profile</td><td><code>opencode/deepseek-v4-flash-free</code></td><td class="pass">Primary</td></tr>
+        <tr><td>Local fallback workers</td><td><code>gemma4-agent:e4b</code></td><td class="pass">Ready</td></tr>
+        <tr><td>DeepSeek Pro</td><td><code>nvidia/deepseek-ai/deepseek-v4-pro</code></td><td class="pending">Reserved for hard paid/escalated work</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Verification</h2>
+    <ul>
+      <li>Free candidates <code>opencode/deepseek-v4-flash-free</code>, <code>opencode/nemotron-3-super-free</code>, and <code>opencode/mimo-v2.5-free</code> each returned <code>OK</code> with <code>cost: 0</code>.</li>
+      <li>Paperclip health check returned <code>status: ok</code>.</li>
+      <li>Old DeepSeek Pro processes were terminated after the model-policy switch.</li>
+    </ul>
+  </section>
+</body>
+</html>

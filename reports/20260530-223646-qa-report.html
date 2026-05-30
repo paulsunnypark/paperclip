@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Paperclip 정상 운영 활성화 - QA Report</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; margin: 32px; color: #17202a; }
+    h1, h2 { margin: 0.8em 0 0.35em; }
+    .status { display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 700; background: #f59e0b; color: #111827; }
+    table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+    th, td { border: 1px solid #d0d7de; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f6f8fa; }
+    .pass { color: #166534; font-weight: 700; }
+    .fail { color: #991b1b; font-weight: 700; }
+    .pending { color: #92400e; font-weight: 700; }
+    code { background: #f6f8fa; padding: 2px 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Paperclip 정상 운영 활성화 - QA Report</h1>
+  <p><span class="status">Pending</span></p>
+  <h2>판정</h2>
+  <p>서버와 로컬 Gemma 워커는 운영 가능입니다. 보드 claim과 OpenRouter/Kimi 계정 조건이 남아 있어 전체 목표는 Pending입니다.</p>
+  <table>
+    <tr><th>항목</th><th>결과</th><th>근거</th></tr>
+    <tr><td>서버 기동</td><td class="pass">Pass</td><td><code>100.71.248.32:3100</code> listening, health OK.</td></tr>
+    <tr><td>External adapter load</td><td class="pass">Pass</td><td><code>ollama_local</code> 로더 통과.</td></tr>
+    <tr><td>Gemma low-cost worker</td><td class="pass">Pass</td><td><code>gemma4-agent:e4b</code> env pass, execution result OK.</td></tr>
+    <tr><td>DeepSeek fallback</td><td class="pass">Pass</td><td><code>nvidia/deepseek-ai/deepseek-v4-pro</code> OpenCode env pass.</td></tr>
+    <tr><td>OpenRouter exact DeepSeek</td><td class="fail">Fail</td><td><code>openrouter/deepseek/deepseek-v4-pro</code> model unavailable; OpenRouter credential not configured.</td></tr>
+    <tr><td>Kimi K2.6</td><td class="fail">Fail</td><td><code>opencode/kimi-k2.6</code> hello probe failed: no payment method.</td></tr>
+    <tr><td>Board admin access</td><td class="pending">Pending</td><td>Board claim required by server startup banner.</td></tr>
+  </table>
+</body>
+</html>

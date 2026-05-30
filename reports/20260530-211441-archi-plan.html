@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Paperclip Normal Operations Analysis</title>
+  <style>
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f8fafc; color: #111827; }
+    main { max-width: 980px; margin: 0 auto; padding: 32px 20px 48px; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    h2 { margin-top: 28px; font-size: 18px; }
+    p, li { line-height: 1.55; }
+    code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+    .meta { color: #4b5563; margin-bottom: 24px; }
+    .status { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+    .pass { color: #065f46; background: #d1fae5; }
+    .fail { color: #991b1b; background: #fee2e2; }
+    .pending { color: #92400e; background: #fef3c7; }
+    .card { background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 18px; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; background: white; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    th { background: #f3f4f6; }
+    tr:last-child td { border-bottom: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Paperclip Normal Operations Analysis</h1>
+    <div class="meta">Archi report · 2026-05-30 21:14 KST · Scope: repository analysis and operating plan</div>
+
+    <div class="card">
+      <strong>Result:</strong>
+      <span class="status pending">Pending</span>
+      <p>Architecture and operations plan completed. Runtime baseline is not clean because the default test command failed on two host-dependent Tailscale tests.</p>
+    </div>
+
+    <h2>System Shape</h2>
+    <table>
+      <tr><th>Area</th><th>Current operating role</th></tr>
+      <tr><td><code>server/</code></td><td>Express API, auth, scheduler, heartbeat recovery, adapters, plugins, storage, backups.</td></tr>
+      <tr><td><code>ui/</code></td><td>React/Vite board UI served by the API server in dev middleware mode.</td></tr>
+      <tr><td><code>packages/db/</code></td><td>Drizzle PostgreSQL schema, migrations, embedded PostgreSQL helpers.</td></tr>
+      <tr><td><code>packages/shared/</code></td><td>Shared contracts, network bind validation, constants, request schemas.</td></tr>
+      <tr><td><code>cli/</code></td><td>Onboard, run, doctor, worktree helpers, control-plane commands.</td></tr>
+    </table>
+
+    <h2>Verification</h2>
+    <table>
+      <tr><th>Check</th><th>Status</th><th>Evidence</th></tr>
+      <tr><td><code>pnpm dev:list</code></td><td><span class="status pass">Pass</span></td><td>No Paperclip dev services registered for this repo.</td></tr>
+      <tr><td><code>pnpm test</code> in sandbox</td><td><span class="status fail">Fail</span></td><td><code>tsx</code> IPC failed with <code>listen EPERM</code> on a temp pipe.</td></tr>
+      <tr><td><code>pnpm test</code> escalated</td><td><span class="status fail">Fail</span></td><td>2 failed tests, 138 passed in final CLI shard; failures expected <code>127.0.0.1</code> but detected <code>100.71.248.32</code>.</td></tr>
+    </table>
+
+    <h2>Main Finding</h2>
+    <div class="card">
+      <p>The repo is operationally mature for local-first usage, but local confidence is currently blocked by host-dependent Tailscale detection in tests. The tests delete <code>PAPERCLIP_TAILNET_BIND_HOST</code> but still allow real <code>tailscale ip -4</code> discovery, so machines on Tailscale fail the intended no-Tailscale branch.</p>
+    </div>
+
+    <h2>Priority Plan</h2>
+    <table>
+      <tr><th>Priority</th><th>Work</th><th>Exit condition</th></tr>
+      <tr><td>P0</td><td>Mock or disable real Tailscale detection in tailnet tests. Document Node/pnpm baseline. Re-run <code>pnpm test</code>.</td><td>Default test command passes on a Tailscale-enabled host.</td></tr>
+      <tr><td>P1</td><td>Validate clean local run with embedded PostgreSQL, health endpoint, company creation, one agent, one issue heartbeat.</td><td>Operator can run a first company loop locally.</td></tr>
+      <tr><td>P2</td><td>Write production runbook for <code>authenticated/public</code>: external Postgres, explicit public URL, reverse proxy, storage, secrets, backups.</td><td>Public deployment has a repeatable setup and rollback path.</td></tr>
+      <tr><td>P3</td><td>Codify degraded-state response: adapter auth missing, quota exhausted, plugin failure, stale migrations, orphaned runs.</td><td>Incident response steps are documented and testable.</td></tr>
+    </table>
+
+    <h2>Risks</h2>
+    <ul>
+      <li>Backups must include DB, storage files, local secrets key, and workspaces where continuity matters.</li>
+      <li>Public mode has hard dependencies on auth URL correctness, external PostgreSQL, and secret handling.</li>
+      <li>Local adapter execution depends on external CLIs and provider quota/auth state.</li>
+      <li>An unrelated dirty file exists: <code>server/src/services/productivity-review.ts</code>.</li>
+    </ul>
+
+    <h2>Artifact</h2>
+    <p>Detailed spec: <code>specs/normal-operations-plan-spec.md</code></p>
+  </main>
+</body>
+</html>

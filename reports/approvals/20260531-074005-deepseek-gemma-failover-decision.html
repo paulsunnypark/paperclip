@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>DeepSeek / Gemma Failover Decision</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 32px; color: #172033; line-height: 1.55; }
+    h1, h2 { margin: 0 0 12px; }
+    section { margin: 24px 0; }
+    .pass { color: #0f7a3b; font-weight: 700; }
+    .pending { color: #b26b00; font-weight: 700; }
+    code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+    th, td { border: 1px solid #d8dee9; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f6f8fb; }
+  </style>
+</head>
+<body>
+  <h1>DeepSeek / Gemma Failover Decision</h1>
+  <p><strong>Timestamp:</strong> 2026-05-31 07:40 KST</p>
+  <p><strong>Status:</strong> <span class="pending">Decision required for automatic failover</span></p>
+
+  <section>
+    <h2>Conclusion</h2>
+    <p><code>nvidia/deepseek-ai/deepseek-v4-pro</code> is a usable cloud model route through OpenCode/Nvidia. It can be the primary model now.</p>
+    <p>Automatic fallback from <code>opencode_local</code> to <code>ollama_local</code> is not currently supported by Paperclip configuration alone because each run has one adapter type.</p>
+  </section>
+
+  <section>
+    <h2>Decision</h2>
+    <table>
+      <thead><tr><th>Option</th><th>Meaning</th><th>Risk</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Option A</td>
+          <td>Use DeepSeek for high-capability agents and Gemma workers for low-cost/summary/manual fallback tasks.</td>
+          <td class="pass">Safe now, no code change.</td>
+        </tr>
+        <tr>
+          <td>Option B</td>
+          <td>Add a cross-adapter failover feature that reroutes selected failed DeepSeek runs to a Gemma fallback worker.</td>
+          <td class="pending">Requires code change and loop/permission guardrails.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</body>
+</html>

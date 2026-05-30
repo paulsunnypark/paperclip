@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Paperclip 정상 운영 활성화 - Dev Log</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.55; margin: 32px; color: #17202a; }
+    h1, h2 { margin: 0.8em 0 0.35em; }
+    .status { display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 700; background: #16a34a; color: white; }
+    .warn { color: #92400e; font-weight: 700; }
+    .fail { color: #991b1b; font-weight: 700; }
+    code { background: #f6f8fa; padding: 2px 4px; border-radius: 4px; }
+    ul { padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Paperclip 정상 운영 활성화 - Dev Log</h1>
+  <p><span class="status">Pass with pending operator actions</span></p>
+  <h2>변경</h2>
+  <ul>
+    <li><code>~/.paperclip/adapter-plugins.json</code>에 <code>ollama_local</code> 로컬 어댑터를 등록했습니다.</li>
+    <li><code>.env</code>에 로컬 개발용 <code>BETTER_AUTH_SECRET=paperclip-dev-secret</code>를 추가했습니다.</li>
+    <li>Paperclip dev 서버를 <code>100.71.248.32:3100</code> authenticated/private 모드로 시작했습니다.</li>
+  </ul>
+  <h2>검증 결과</h2>
+  <ul>
+    <li><code>@paperclipai/adapter-ollama-local</code> typecheck/build 통과.</li>
+    <li>외부 어댑터 로더가 <code>ollama_local</code>을 로드함.</li>
+    <li><code>http://100.71.248.32:3100/api/health</code> 통과.</li>
+    <li><code>ollama_local + gemma4-agent:e4b</code> 실행 스모크 통과.</li>
+    <li><code>opencode_local + nvidia/deepseek-ai/deepseek-v4-pro</code> 환경 검사 통과.</li>
+    <li class="fail"><code>opencode_local + openrouter/deepseek/deepseek-v4-pro</code>는 OpenRouter provider 미구성으로 실패.</li>
+    <li class="fail"><code>opencode_local + opencode/kimi-k2.6</code>는 결제수단 없음으로 hello probe 실패.</li>
+  </ul>
+  <h2>남은 작업</h2>
+  <ul>
+    <li>운영자가 Board claim URL로 소유권을 claim해야 어댑터/에이전트 UI 설정을 완료할 수 있습니다.</li>
+    <li>OpenRouter API key를 OpenCode에 등록해야 사용자가 요청한 exact DeepSeek 경로를 검증할 수 있습니다.</li>
+    <li>Kimi K2.6은 OpenCode Zen 결제수단을 추가하거나, 실제 로컬 Ollama Kimi tag를 설치해야 합니다.</li>
+  </ul>
+</body>
+</html>

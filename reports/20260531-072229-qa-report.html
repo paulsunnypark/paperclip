@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Paperclip Normal Operations QA Report</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 32px; color: #172033; line-height: 1.55; }
+    h1, h2 { margin: 0 0 12px; }
+    section { margin: 24px 0; }
+    .pass { color: #0f7a3b; font-weight: 700; }
+    .pending { color: #b26b00; font-weight: 700; }
+    .fail { color: #b42318; font-weight: 700; }
+    code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+    th, td { border: 1px solid #d8dee9; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f6f8fb; }
+  </style>
+</head>
+<body>
+  <h1>Paperclip Normal Operations QA Report</h1>
+  <p><strong>Timestamp:</strong> 2026-05-31 07:22 KST</p>
+  <p><strong>Overall:</strong> <span class="pass">Pass for local authenticated operation</span></p>
+
+  <section>
+    <h2>Checks</h2>
+    <table>
+      <thead><tr><th>Check</th><th>Result</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>Server reachable on Tailnet</td><td class="pass">Pass</td><td><code>curl -fsS http://100.71.248.32:3100/api/health</code> returned <code>status: ok</code>, <code>deploymentMode: authenticated</code>, <code>bootstrapStatus: ready</code>.</td></tr>
+        <tr><td>Dev runner loads root env</td><td class="pass">Pass</td><td><code>pnpm dev -- --bind custom --bind-host 100.71.248.32</code> started without manual <code>BETTER_AUTH_SECRET</code> injection.</td></tr>
+        <tr><td>Ollama adapter typecheck</td><td class="pass">Pass</td><td><code>pnpm --filter @paperclipai/adapter-ollama-local typecheck</code> completed with exit code 0.</td></tr>
+        <tr><td>Ollama adapter build</td><td class="pass">Pass</td><td><code>pnpm --filter @paperclipai/adapter-ollama-local build</code> completed with exit code 0.</td></tr>
+        <tr><td>Low-cost local model</td><td class="pass">Pass</td><td>Agents using <code>ollama_local</code> are configured for <code>gemma4-agent:e4b</code>.</td></tr>
+        <tr><td>High-capability model route</td><td class="pass">Pass</td><td>CEO, CTO, and FoundingEngineer are actively running with <code>nvidia/deepseek-ai/deepseek-v4-pro</code>.</td></tr>
+        <tr><td>Unsupported mini fallback avoided</td><td class="pass">Pass</td><td>High-capability agents' <code>cheap</code> profile is pinned to DeepSeek; active runs have no error code and no active run uses <code>gpt-5.1-codex-mini</code>.</td></tr>
+        <tr><td>Exact OpenRouter route</td><td class="pending">Pending</td><td>OpenRouter provider/API key is not configured, so <code>deepseek/deepseek-v4-pro</code> via OpenRouter could not be validated.</td></tr>
+        <tr><td>Kimi worker</td><td class="pending">Pending</td><td><code>opencode/kimi-k2.6</code> is visible but blocked by account payment setup; worker remains paused.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Residual Risk</h2>
+    <p>Old recovery issues started automatically after agents were resumed and were cleaned up after a server restart detached their child processes. Business-task success still depends on credentials and external tool access outside this QA pass.</p>
+  </section>
+</body>
+</html>

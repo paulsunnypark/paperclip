@@ -55,6 +55,9 @@ export function isValidOpenCodeModelId(value: unknown): value is string {
 
 export const models: Array<{ id: string; label: string }> = [
   { id: DEFAULT_OPENCODE_LOCAL_MODEL, label: DEFAULT_OPENCODE_LOCAL_MODEL },
+  { id: "opencode/deepseek-v4-flash-free", label: "opencode/deepseek-v4-flash-free" },
+  { id: "opencode/nemotron-3-super-free", label: "opencode/nemotron-3-super-free" },
+  { id: "opencode/mimo-v2.5-free", label: "opencode/mimo-v2.5-free" },
   { id: "openai/gpt-5.4", label: "openai/gpt-5.4" },
   { id: "openai/gpt-5.2", label: "openai/gpt-5.2" },
   { id: "openai/gpt-5.1-codex-max", label: "openai/gpt-5.1-codex-max" },
@@ -65,9 +68,9 @@ export const modelProfiles: AdapterModelProfileDefinition[] = [
   {
     key: "cheap",
     label: "Cheap",
-    description: "Use OpenCode's known Codex mini model as the budget lane.",
+    description: "Use OpenCode's verified free DeepSeek Flash model as the budget lane.",
     adapterConfig: {
-      model: "openai/gpt-5.1-codex-mini",
+      model: "opencode/deepseek-v4-flash-free",
       variant: "low",
     },
     source: "adapter_default",

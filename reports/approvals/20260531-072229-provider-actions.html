@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Provider Actions Required</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 32px; color: #172033; line-height: 1.55; }
+    h1, h2 { margin: 0 0 12px; }
+    section { margin: 24px 0; }
+    .pass { color: #0f7a3b; font-weight: 700; }
+    .pending { color: #b26b00; font-weight: 700; }
+    code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+    th, td { border: 1px solid #d8dee9; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f6f8fb; }
+  </style>
+</head>
+<body>
+  <h1>Provider Actions Required</h1>
+  <p><strong>Timestamp:</strong> 2026-05-31 07:22 KST</p>
+  <p><strong>Current operations:</strong> <span class="pass">Running with local Ollama and Nvidia DeepSeek fallback</span></p>
+
+  <section>
+    <h2>Required External Actions</h2>
+    <table>
+      <thead><tr><th>Item</th><th>Status</th><th>Needed Action</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Exact OpenRouter DeepSeek route</td>
+          <td class="pending">Pending</td>
+          <td>Configure an OpenRouter API key/provider for OpenCode or provide the intended Paperclip/OpenCode provider syntax for <code>deepseek/deepseek-v4-pro</code>.</td>
+        </tr>
+        <tr>
+          <td>Kimi K2.6 worker</td>
+          <td class="pending">Pending</td>
+          <td>Add a payment method to the OpenCode Zen account for <code>opencode/kimi-k2.6</code>, or install/provide a local Ollama Kimi model tag if the worker must be fully local.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</body>
+</html>

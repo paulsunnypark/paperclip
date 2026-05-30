@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ollama Local Adapter Archi Plan</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #111827; }
+    main { max-width: 920px; margin: 0 auto; padding: 32px 20px; }
+    h1 { font-size: 28px; margin: 0 0 8px; }
+    h2 { font-size: 18px; margin-top: 28px; }
+    .muted { color: #64748b; }
+    .card { background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 14px 0; }
+    .status { display: inline-block; border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 12px; }
+    .pass { color: #065f46; background: #d1fae5; }
+    .fail { color: #991b1b; background: #fee2e2; }
+    .pending { color: #92400e; background: #fef3c7; }
+    code { background: #eef2f7; padding: 2px 5px; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; background: white; border: 1px solid #e5e7eb; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Ollama Local Adapter Archi Plan</h1>
+  <p class="muted">2026-05-30 22:21 KST · Archi phase</p>
+  <div class="card">
+    <strong>Status:</strong> <span class="status pass">Pass</span>
+    <p>External adapter package approach selected. Core registries stay untouched; adapter is installable by local path.</p>
+  </div>
+  <h2>Routing</h2>
+  <table>
+    <tr><th>Role</th><th>Model</th><th>Adapter</th></tr>
+    <tr><td>CEO / architect / hard Dev</td><td><code>deepseek/deepseek-v4-pro</code></td><td><code>opencode_local</code> or <code>pi_local</code></td></tr>
+    <tr><td>QA / summary / repetitive worker</td><td><code>gemma4-agent:e4b</code></td><td><code>ollama_local</code></td></tr>
+    <tr><td>Local high-performance worker</td><td><code>kimi-k2.6</code> target tag</td><td><code>ollama_local</code>, after model install</td></tr>
+  </table>
+  <h2>Design</h2>
+  <p>The adapter calls Ollama over HTTP, discovers models through <code>/api/tags</code>, executes with <code>/api/chat</code>, and keeps bounded message history in Paperclip session params.</p>
+  <h2>Boundary</h2>
+  <p>This is a chat/completion adapter, not a coding-tool runtime. It is appropriate for local summaries and QA notes. Use OpenCode/Pi for external DeepSeek or tool-capable coding agents.</p>
+</main>
+</body>
+</html>

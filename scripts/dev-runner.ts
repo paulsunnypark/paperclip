@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node --import tsx
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
@@ -75,6 +75,35 @@ const ignoredRelativePaths = new Set([
   ".paperclip/dev-server-status.json",
 ]);
 
+function parseEnvFileValue(rawValue: string): string {
+  const value = rawValue.trim();
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    return value.slice(1, -1);
+  }
+  return value;
+}
+
+function loadRepoEnvFile(): NodeJS.ProcessEnv {
+  const envPath = path.join(repoRoot, ".env");
+  if (!existsSync(envPath)) return {};
+
+  const loaded: NodeJS.ProcessEnv = {};
+  const raw = readFileSync(envPath, "utf8");
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const equalsIndex = trimmed.indexOf("=");
+    if (equalsIndex <= 0) continue;
+    const key = trimmed.slice(0, equalsIndex).trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+    loaded[key] = parseEnvFileValue(trimmed.slice(equalsIndex + 1));
+  }
+  return loaded;
+}
+
 const tailscaleAuthFlagNames = new Set([
   "--tailscale-auth",
   "--authenticated-private",
@@ -132,6 +161,7 @@ if (bindMode === "custom" && !bindHost) {
 }
 
 const env: NodeJS.ProcessEnv = {
+  ...loadRepoEnvFile(),
   ...process.env,
   PAPERCLIP_UI_DEV_MIDDLEWARE: "true",
 };
