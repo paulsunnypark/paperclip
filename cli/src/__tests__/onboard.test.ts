@@ -171,14 +171,19 @@ describe("onboard", () => {
   it("keeps tailnet quickstart on loopback until tailscale is available", async () => {
     const configPath = createFreshConfigPath();
     delete process.env.PAPERCLIP_TAILNET_BIND_HOST;
+    const previousPath = process.env.PATH;
+    process.env.PATH = "";
+    try {
+      await onboard({ config: configPath, yes: true, invokedByRun: true, bind: "tailnet" });
 
-    await onboard({ config: configPath, yes: true, invokedByRun: true, bind: "tailnet" });
-
-    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as PaperclipConfig;
-    expect(raw.server.deploymentMode).toBe("authenticated");
-    expect(raw.server.exposure).toBe("private");
-    expect(raw.server.bind).toBe("tailnet");
-    expect(raw.server.host).toBe("127.0.0.1");
+      const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as PaperclipConfig;
+      expect(raw.server.deploymentMode).toBe("authenticated");
+      expect(raw.server.exposure).toBe("private");
+      expect(raw.server.bind).toBe("tailnet");
+      expect(raw.server.host).toBe("127.0.0.1");
+    } finally {
+      process.env.PATH = previousPath;
+    }
   });
 
   it("ignores deployment env overrides during --yes quickstart", async () => {

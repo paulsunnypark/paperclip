@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paperclip 포크 CI Dev 로그</title>
+  <style>
+    :root { --bg:#f4f6f8; --panel:#fff; --ink:#17202a; --muted:#667085; --line:#d0d5dd; --pass:#137a4b; --pending:#b05a00; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    header { background:#101828; color:#fff; padding:30px 24px; } header div, main { max-width:1000px; margin:auto; }
+    h1 { margin:0 0 6px; font-size:27px; letter-spacing:0; } h2 { margin:28px 0 10px; font-size:20px; letter-spacing:0; }
+    main { padding:24px 24px 48px; } .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:18px; margin:10px 0; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; color:var(--pass); background:#ecfdf3; font-size:12px; font-weight:700; }
+    table { width:100%; border-collapse:collapse; background:#fff; } th,td { padding:10px; border:1px solid var(--line); text-align:left; vertical-align:top; } th { background:#eef2f6; }
+    code { background:#eef2f6; padding:2px 5px; border-radius:4px; }
+  </style>
+</head>
+<body>
+  <header><div><h1>Paperclip 포크 CI Dev 로그</h1><p>Dev · 2026-07-19 · <span class="badge">Implemented</span></p></div></header>
+  <main>
+    <h2>구현 결과</h2>
+    <div class="panel">업스트림 PR 워크플로는 유지하고, 포크의 <code>master</code>와 <code>codex/**</code> push를 검증하는 단일 비용 절약형 CI를 추가했습니다.</div>
+    <table>
+      <tr><th>영역</th><th>변경</th></tr>
+      <tr><td>CI</td><td>frozen install → committed secret scan → typecheck → full test → build</td></tr>
+      <tr><td>비용·보안</td><td>AI API 호출과 repository secret 없이 실행, 동일 ref의 이전 실행 취소</td></tr>
+      <tr><td>문서</td><td>쉬운 CI 설명, 효과적인 Paperclip 업무, HAHA 지시 템플릿, 실패 복구 절차</td></tr>
+      <tr><td>Obsidian</td><td>금고1의 AI_Agents/Paperclip 프로젝트에 운영 가이드 기록</td></tr>
+      <tr><td>이식성</td><td>기존 사양서의 개인 절대경로 3건을 <code>$HOME</code>과 저장소 상대경로로 교체</td></tr>
+    </table>
+    <h2>스펙 이탈</h2>
+    <div class="panel">없음. YAML 서식용 Prettier는 저장소에 설치되어 있지 않아 사용하지 않았고, Ruby YAML 파서로 구문을 검증했습니다.</div>
+    <h2>검증</h2>
+    <div class="panel"><code>pnpm install --frozen-lockfile</code>, <code>pnpm run check:tokens</code>, <code>pnpm typecheck</code>, <code>pnpm test:run</code>, <code>pnpm build</code>, <code>git diff --check</code> 모두 성공했습니다.</div>
+  </main>
+</body>
+</html>

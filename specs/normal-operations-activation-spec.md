@@ -16,8 +16,8 @@ Bring this Paperclip workspace to a locally runnable operating state with:
 
 - Tailscale host IP is `100.71.248.32`.
 - Ollama is reachable and has `gemma4-agent:e4b`, `gemma4-agent:26b`, `gemma4:e4b`, and `gemma4:26b`.
-- OpenCode CLI is installed at `/Users/paulsunny/.opencode/bin/opencode`.
-- Pi CLI is installed at `/Users/paulsunny/.npm-global/bin/pi`.
+- OpenCode CLI is installed at `$HOME/.opencode/bin/opencode`.
+- Pi CLI is installed at `$HOME/.npm-global/bin/pi`.
 - `OPENROUTER_API_KEY` is not present in the current shell environment.
 - OpenCode credentials currently include OpenCode Zen, OpenAI, Google, and Nvidia. OpenRouter is not configured.
 - `opencode models` lists `opencode/kimi-k2.6` and `nvidia/deepseek-ai/deepseek-v4-pro`.

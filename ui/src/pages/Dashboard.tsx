@@ -15,15 +15,17 @@ import { queryKeys } from "../lib/queryKeys";
 import { MetricCard } from "../components/MetricCard";
 import { EmptyState } from "../components/EmptyState";
 import { StatusIcon } from "../components/StatusIcon";
+import { Button } from "../components/ui/button";
 
 import { ActivityRow } from "../components/ActivityRow";
 import { Identity } from "../components/Identity";
 import { timeAgo } from "../lib/timeAgo";
 import { cn, formatCents } from "../lib/utils";
-import { Bot, CircleDot, DollarSign, ShieldCheck, LayoutDashboard, PauseCircle } from "lucide-react";
+import { ArrowLeft, Bot, CircleDot, DollarSign, Home, ShieldCheck, LayoutDashboard, Mic, PauseCircle } from "lucide-react";
 import { ActiveAgentsPanel } from "../components/ActiveAgentsPanel";
 import { ChartCard, RunActivityChart, PriorityChart, IssueStatusChart, SuccessRateChart } from "../components/ActivityCharts";
 import { PageSkeleton } from "../components/PageSkeleton";
+import { externalServiceLinks } from "../lib/externalServiceLinks";
 import type { Agent, Issue } from "@paperclipai/shared";
 import { PluginSlotOutlet } from "@/plugins/slots";
 
@@ -195,6 +197,35 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
+      {(externalServiceLinks.portal || externalServiceLinks.homepage || externalServiceLinks.voice) && (
+        <div className="flex flex-wrap justify-end gap-2">
+          {externalServiceLinks.portal && (
+            <Button variant="outline" size="sm" asChild>
+              <a href={externalServiceLinks.portal}>
+                <ArrowLeft className="h-4 w-4" />
+                포털로 돌아가기
+              </a>
+            </Button>
+          )}
+          {externalServiceLinks.homepage && (
+            <Button variant="outline" size="sm" asChild>
+              <a href={externalServiceLinks.homepage}>
+                <Home className="h-4 w-4" />
+                홈페이지 가기
+              </a>
+            </Button>
+          )}
+          {externalServiceLinks.voice && (
+            <Button size="sm" asChild>
+              <a href={externalServiceLinks.voice}>
+                <Mic className="h-4 w-4" />
+                음성 대화
+              </a>
+            </Button>
+          )}
+        </div>
+      )}
+
       {error && <p className="text-sm text-destructive">{error.message}</p>}
 
       {hasNoAgents && (

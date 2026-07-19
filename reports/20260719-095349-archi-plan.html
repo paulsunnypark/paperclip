@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paperclip 현재 작업 완성도 계획</title>
+  <style>
+    :root { --bg:#f4f6f8; --panel:#fff; --ink:#17202a; --muted:#667085; --line:#d8dee6; --pass:#137a4b; --pending:#b05a00; --fail:#b42318; --blue:#175cd3; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    header { background:#101828; color:#fff; padding:34px 24px; }
+    header div, main { max-width:1120px; margin:auto; }
+    h1 { margin:0 0 8px; font-size:30px; letter-spacing:0; }
+    h2 { margin:34px 0 12px; font-size:21px; letter-spacing:0; }
+    h3 { margin:0 0 8px; font-size:16px; letter-spacing:0; }
+    p { margin:6px 0; }
+    .sub { color:#cbd5e1; }
+    main { padding:26px 24px 48px; }
+    .summary { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+    .metric,.panel,.phase { background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+    .metric { padding:16px; }
+    .metric strong { display:block; font-size:25px; }
+    .label { color:var(--muted); font-size:13px; }
+    .panel { padding:20px; margin:12px 0; }
+    .flow { display:flex; align-items:center; gap:8px; overflow:auto; padding:18px 4px 6px; }
+    .node { flex:0 0 auto; min-width:128px; padding:11px 12px; border:1px solid #98a2b3; background:#fff; text-align:center; border-radius:6px; font-weight:650; }
+    .arrow { color:var(--muted); font-size:20px; }
+    .phases { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .phase { padding:18px; border-left:5px solid var(--blue); }
+    .phase ul { margin:8px 0 0; padding-left:20px; }
+    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); }
+    th,td { padding:11px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { background:#eef2f6; font-size:13px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:700; }
+    .pass { color:var(--pass); background:#ecfdf3; }
+    .pending { color:var(--pending); background:#fff4e5; }
+    .fail { color:var(--fail); background:#fef3f2; }
+    .priority { color:var(--blue); font-weight:750; }
+    .decision { border-left:4px solid var(--pending); background:#fffbeb; padding:12px 14px; margin:8px 0; }
+    code { background:#eef2f6; padding:2px 5px; border-radius:4px; }
+    .small { color:var(--muted); font-size:13px; }
+    @media (max-width:760px) { .summary,.phases { grid-template-columns:1fr; } h1 { font-size:24px; } table { display:block; overflow-x:auto; } }
+  </style>
+</head>
+<body>
+  <header><div>
+    <h1>Paperclip 현재 작업 완성도 계획</h1>
+    <p class="sub">Archi 분석 · 2026-07-19 · 대상: Paperclip repository</p>
+  </div></header>
+  <main>
+    <section class="summary">
+      <div class="metric"><span class="label">변경된 tracked 파일</span><strong>12</strong><span class="pending badge">혼합 상태</span></div>
+      <div class="metric"><span class="label">핵심 작업 흐름</span><strong>5</strong><span class="pending badge">분리 필요</span></div>
+      <div class="metric"><span class="label">집중 테스트</span><strong>68</strong><span class="pass badge">통과</span></div>
+      <div class="metric"><span class="label">최우선 공백</span><strong>4</strong><span class="fail badge">조치 필요</span></div>
+    </section>
+
+    <h2>결론</h2>
+    <div class="panel">
+      <p><strong>기능 골격은 좋습니다. 아직 운영 릴리스 상태는 아닙니다.</strong></p>
+      <p>모델 어댑터와 복구 로직은 타입 검사 및 집중 테스트를 통과했습니다. 남은 핵심은 평문 비밀값 제거, 주소·경로 하드코딩 제거, 실제 음성 E2E, 혼합 변경 분리입니다.</p>
+    </div>
+
+    <h2>완료 상태 흐름</h2>
+    <div class="panel flow" aria-label="완료 상태 흐름">
+      <div class="node">1. 범위 분리</div><span class="arrow">→</span>
+      <div class="node">2. 정책 결정</div><span class="arrow">→</span>
+      <div class="node">3. 어댑터·복구</div><span class="arrow">→</span>
+      <div class="node">4. 상시 서비스</div><span class="arrow">→</span>
+      <div class="node">5. 음성 E2E</div><span class="arrow">→</span>
+      <div class="node">6. 릴리스</div>
+    </div>
+
+    <h2>현재 작업 진단</h2>
+    <table>
+      <thead><tr><th>영역</th><th>상태</th><th>근거</th><th>다음 조치</th></tr></thead>
+      <tbody>
+        <tr><td>Ollama/OpenRouter 어댑터</td><td><span class="pending badge">기능 완료에 근접</span></td><td>typecheck, 12 tests 통과</td><td>secret ref, 기본 모델 결정, test script, 실제 폴백 E2E</td></tr>
+        <tr><td>Heartbeat/Recovery</td><td><span class="pending badge">고위험 검증 중</span></td><td>server typecheck, 56 tests 통과</td><td>상태 스펙, 동시성·중복 wake, 전체 server test</td></tr>
+        <tr><td>launchd 상시 서비스</td><td><span class="pending badge">로컬 초안</span></td><td>shell 문법 통과, 운영 문서 존재</td><td>경로 인자화, 재부팅·자동복구·삭제 실기기 검증</td></tr>
+        <tr><td>Auth/Dashboard 링크</td><td><span class="fail badge">환경 의존</span></td><td>UI typecheck 통과</td><td>localhost·포트 하드코딩 제거</td></tr>
+        <tr><td>음성 임원 인터페이스</td><td><span class="fail badge">실제 E2E 미완료</span></td><td>외부 MVP와 mock/browser QA 존재</td><td>저장소 편입, Board 인증, Google STT/TTS 한국어 E2E</td></tr>
+      </tbody>
+    </table>
+
+    <h2>먼저 결정할 사항</h2>
+    <div class="decision"><strong>모델:</strong> 현재 코드 기본값 <code>qwen3:14b-q4_K_M</code>와 기존 운영 의도 <code>gemma4-agent:e4b</code>가 다릅니다. benchmark 후 하나로 고정해야 합니다.</div>
+    <div class="decision"><strong>비밀값:</strong> OpenRouter와 Google API 키는 일반 text 설정이 아니라 secret reference 또는 환경변수로만 주입해야 합니다.</div>
+    <div class="decision"><strong>주소:</strong> localhost, Tailscale, Cloudflare 주소는 제품 코드가 아닌 런타임 설정에서 결정해야 합니다.</div>
+    <div class="decision"><strong>음성 코드:</strong> 외부 MVP를 Paperclip 패키지/플러그인으로 편입하거나 독립 저장소로 확정해야 합니다.</div>
+
+    <h2>실행 계획</h2>
+    <section class="phases">
+      <article class="phase"><h3><span class="priority">P0</span> 작업 보존·분리</h3><ul><li>dirty worktree를 5개 변경 단위로 분류</li><li>사용자 변경 보존</li><li>일회성 산출물 추적 정책 정리</li></ul></article>
+      <article class="phase"><h3><span class="priority">P1</span> 모델 어댑터</h3><ul><li>DeepSeek/Gemma 정책 일치</li><li>secret reference 적용</li><li>폴백 오류 유형 및 횟수 고정</li><li>실제 cloud→local E2E</li></ul></article>
+      <article class="phase"><h3><span class="priority">P2</span> 실행 복구</h3><ul><li>상태 전이 스펙 작성</li><li>중복 실행·경합·재시도 상한 검증</li><li>activity log 및 권한 검증</li></ul></article>
+      <article class="phase"><h3><span class="priority">P3</span> 상시 서비스</h3><ul><li>경로·포트·bind host 인자화</li><li>현재 origin 기반 UI 링크</li><li>재부팅·자동 복구 smoke test</li></ul></article>
+      <article class="phase"><h3><span class="priority">P4</span> 음성 제품</h3><ul><li>임원 agent ID 동적 조회</li><li>Google STT/TTS 서버 연동</li><li>Board 인증·한국어 왕복 E2E</li><li>대화·비용 감사 기록</li></ul></article>
+      <article class="phase"><h3><span class="priority">P5</span> 릴리스 검증</h3><ul><li>전체 typecheck/test/build</li><li>브라우저·서비스 E2E</li><li>secret scan과 롤백 절차</li><li>성능 프로젝트는 이후 별도 착수</li></ul></article>
+    </section>
+
+    <h2>검증 현황</h2>
+    <table>
+      <thead><tr><th>검증</th><th>결과</th></tr></thead>
+      <tbody>
+        <tr><td>Ollama adapter typecheck 및 Vitest 12건</td><td><span class="pass badge">Pass</span></td></tr>
+        <tr><td>Server typecheck 및 heartbeat/recovery 56건</td><td><span class="pass badge">Pass</span></td></tr>
+        <tr><td>UI typecheck, diff check, launchd shell syntax</td><td><span class="pass badge">Pass</span></td></tr>
+        <tr><td>전체 monorepo typecheck/test/build</td><td><span class="pending badge">Pending</span></td></tr>
+        <tr><td>실제 DeepSeek→Gemma 폴백, launchd 재부팅, 음성 Board E2E</td><td><span class="pending badge">Pending</span></td></tr>
+      </tbody>
+    </table>
+
+    <h2>완료 판정</h2>
+    <div class="panel">
+      <p><strong>현재:</strong> 개발 중간 통합 상태.</p>
+      <p><strong>릴리스 가능 조건:</strong> P0~P5 완료, 평문 비밀값과 환경 하드코딩 0건, 실제 cloud/local 및 음성 E2E 통과, 전체 검증 통과.</p>
+      <p class="small">상세 계약과 위험·수용 기준: specs/current-work-completion-plan-spec.md</p>
+    </div>
+  </main>
+</body>
+</html>

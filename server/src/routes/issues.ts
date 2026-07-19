@@ -3420,6 +3420,10 @@ export function issueRoutes(
     if (resumeRequested !== true && reopenRequested === true && req.actor.type === "agent") {
       if (!(await assertExplicitResumeIntentAllowed(req, res, existing))) return;
     }
+    if (resumeRequested === true && typeof updateFields.status === "string" && isClosedIssueStatus(updateFields.status)) {
+      res.status(422).json({ error: "Cannot resume a closed issue" });
+      return;
+    }
     await assertIssueEnvironmentSelection(existing.companyId, updateFields.executionWorkspaceSettings?.environmentId);
     const requestedAssigneeAgentId =
       normalizedAssigneeAgentId === undefined ? existing.assigneeAgentId : normalizedAssigneeAgentId;

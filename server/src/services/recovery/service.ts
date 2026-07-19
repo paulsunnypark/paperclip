@@ -67,6 +67,15 @@ export const ACTIVE_RUN_OUTPUT_SUSPICION_THRESHOLD_MS = 60 * 60 * 1000;
 export const ACTIVE_RUN_OUTPUT_CRITICAL_THRESHOLD_MS = 4 * 60 * 60 * 1000;
 export const ACTIVE_RUN_OUTPUT_CONTINUE_REARM_MS = 30 * 60 * 1000;
 const ACTIVE_RUN_OUTPUT_EVIDENCE_TAIL_BYTES = 8 * 1024;
+export const STALE_SUCCEEDED_TODO_REDISPATCH_MS = Math.max(
+  60 * 60 * 1000,
+  Number(process.env.STALE_TODO_REDISPATCH_MS) || 24 * 60 * 60 * 1000,
+);
+export const STALE_SUCCEEDED_TODO_REDISPATCH_MAX = Math.max(
+  1,
+  Math.floor(Number(process.env.STALE_TODO_REDISPATCH_MAX)) || 2,
+);
+export const STALE_TODO_REDISPATCH_MUTATION = "stale_todo_redispatch";
 const STRANDED_ISSUE_RECOVERY_ORIGIN_KIND = RECOVERY_ORIGIN_KINDS.strandedIssueRecovery;
 const STALE_ACTIVE_RUN_EVALUATION_ORIGIN_KIND = RECOVERY_ORIGIN_KINDS.staleActiveRunEvaluation;
 const DEFERRED_WAKE_CONTEXT_KEY = "_paperclipWakeContext";
@@ -543,6 +552,40 @@ export function recoveryService(db: Db, deps: { enqueueWakeup: RecoveryWakeup })
         taskId: issue.id,
         wakeReason: "issue_assigned",
         source: "issue.assigned_todo_liveness_dispatch",
+      }, "normal_model"),
+    });
+  }
+
+  async function countStaleTodoRedispatches(companyId: string, issueId: string) {
+    return db
+      .select({ id: agentWakeupRequests.id })
+      .from(agentWakeupRequests)
+      .where(
+        and(
+          eq(agentWakeupRequests.companyId, companyId),
+          sql`${agentWakeupRequests.payload} ->> 'issueId' = ${issueId}`,
+          sql`${agentWakeupRequests.payload} ->> 'mutation' = ${STALE_TODO_REDISPATCH_MUTATION}`,
+        ),
+      )
+      .then((rows) => rows.length);
+  }
+
+  async function enqueueStaleTodoRedispatch(issue: typeof issues.$inferSelect, agentId: string) {
+    return deps.enqueueWakeup(agentId, {
+      source: "automation",
+      triggerDetail: "system",
+      reason: "issue_assigned",
+      payload: withRecoveryModelProfileHint({
+        issueId: issue.id,
+        mutation: STALE_TODO_REDISPATCH_MUTATION,
+      }, "normal_model"),
+      requestedByActorType: "system",
+      requestedByActorId: null,
+      contextSnapshot: withRecoveryModelProfileHint({
+        issueId: issue.id,
+        taskId: issue.id,
+        wakeReason: "issue_assigned",
+        source: "issue.stale_todo_redispatch",
       }, "normal_model"),
     });
   }
@@ -2358,6 +2401,7 @@ export function recoveryService(db: Db, deps: { enqueueWakeup: RecoveryWakeup })
       successfulContinuationObserved: 0,
       orphanBlockersAssigned: 0,
       successfulRunHandoffEscalated: 0,
+      staleTodoRedispatched: 0,
       escalated: 0,
       skipped: 0,
       issueIds: [] as string[],
@@ -2425,7 +2469,49 @@ export function recoveryService(db: Db, deps: { enqueueWakeup: RecoveryWakeup })
         }
 
         if (latestRun.status === "succeeded") {
-          result.skipped += 1;
+          // A succeeded run that left the issue in `todo` used to be skipped
+          // forever, so assigned work could sit idle indefinitely. Re-dispatch
+          // once the issue has been untouched past the staleness threshold,
+          // bounded by a redispatch cap that escalates to `blocked` instead of
+          // looping.
+          const staleSinceMs = Date.now() - new Date(issue.updatedAt).getTime();
+          if (staleSinceMs < STALE_SUCCEEDED_TODO_REDISPATCH_MS) {
+            result.skipped += 1;
+            continue;
+          }
+          if (await hasQueuedIssueWake(issue.companyId, issue.id)) {
+            result.skipped += 1;
+            continue;
+          }
+          if (await isInvocationBudgetBlocked(issue, agentId)) {
+            result.skipped += 1;
+            continue;
+          }
+          const priorRedispatches = await countStaleTodoRedispatches(issue.companyId, issue.id);
+          if (priorRedispatches >= STALE_SUCCEEDED_TODO_REDISPATCH_MAX) {
+            const updated = await escalateStrandedAssignedIssue({
+              issue,
+              previousStatus: "todo",
+              latestRun,
+              comment:
+                "Paperclip re-dispatched this stale assigned `todo` issue multiple times, but it still has no " +
+                "live execution path. Moving it to `blocked` so it is visible for intervention.",
+            });
+            if (updated) {
+              result.escalated += 1;
+              result.issueIds.push(issue.id);
+            } else {
+              result.skipped += 1;
+            }
+            continue;
+          }
+          const queued = await enqueueStaleTodoRedispatch(issue, agentId);
+          if (queued) {
+            result.staleTodoRedispatched += 1;
+            result.issueIds.push(issue.id);
+          } else {
+            result.skipped += 1;
+          }
           continue;
         }
 

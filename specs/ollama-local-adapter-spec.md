@@ -99,7 +99,7 @@ Or through the API:
 ```sh
 POST /api/adapters/install
 {
-  "packageName": "/Users/paulsunny/workspace/paperclip/packages/adapters/ollama-local",
+  "packageName": "<repository>/packages/adapters/ollama-local",
   "isLocalPath": true
 }
 ```

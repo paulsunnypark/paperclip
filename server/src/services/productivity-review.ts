@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, notInArray, sql } from "drizzl
 import type { Db } from "@paperclipai/db";
 import { clampIssueRequestDepth } from "@paperclipai/shared";
 import {
+  activityLog,
   agents,
   companies,
   costEvents,
@@ -30,6 +31,10 @@ export const DEFAULT_PRODUCTIVITY_REVIEW_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 export const DEFAULT_PRODUCTIVITY_REVIEW_MAX_REFRESH_COMMENTS = 3;
 export const DEFAULT_PRODUCTIVITY_REVIEW_CREATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const DEFAULT_PRODUCTIVITY_REVIEW_MAX_CREATIONS_PER_WINDOW = 3;
+export const PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_REASON = "post_completion_reaffirmation_loop";
+export const PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_ACTION = "issue.productivity_review_suppressed";
+export const PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_INITIAL_MS = 24 * 60 * 60 * 1000;
+export const PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_MAX_MS = 72 * 60 * 60 * 1000;
 
 const TERMINAL_RUN_STATUSES = ["succeeded", "failed", "cancelled", "timed_out"] as const;
 const ACTIVE_RUN_STATUSES = ["queued", "running", "scheduled_retry"] as const;
@@ -77,6 +82,18 @@ type ProductivityReviewEvidence = {
   nextAction: string | null;
   thresholds: ProductivityReviewThresholds;
   generatedAt: Date;
+};
+
+type ParsedStatusTransition = {
+  from: string;
+  to: string;
+};
+
+type PostCompletionSuppressionState = {
+  reviewIssueId: string;
+  nextEligibleAt: Date;
+  reevaluationWindowMs: number;
+  reaffirmationCount: number;
 };
 
 type EnqueueWakeup = (
@@ -136,6 +153,22 @@ function readPositiveInteger(value: number, fallback: number) {
 function coerceDate(value: Date | string | null | undefined) {
   if (!value) return null;
   return value instanceof Date ? value : new Date(value);
+}
+
+function readPositiveNumber(value: unknown) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+  return value;
+}
+
+function readStatusTransition(details: Record<string, unknown> | null | undefined): ParsedStatusTransition | null {
+  if (!details) return null;
+  const next = typeof details.status === "string" ? details.status : null;
+  const previous = details._previous && typeof details._previous === "object"
+    ? (details._previous as Record<string, unknown>)
+    : null;
+  const prior = previous && typeof previous.status === "string" ? previous.status : null;
+  if (!next || !prior || next === prior) return null;
+  return { from: prior, to: next };
 }
 
 function buildThresholds(overrides?: Partial<ProductivityReviewThresholds>): ProductivityReviewThresholds {
@@ -283,6 +316,26 @@ export function productivityReviewService(db: Db, deps?: { enqueueWakeup?: Enque
       .then((rows) => rows[0] ?? null);
   }
 
+  async function findLatestProductivityReview(
+    companyId: string,
+    sourceIssueId: string,
+  ) {
+    return db
+      .select({ id: issues.id, identifier: issues.identifier, status: issues.status, updatedAt: issues.updatedAt })
+      .from(issues)
+      .where(
+        and(
+          eq(issues.companyId, companyId),
+          eq(issues.originKind, PRODUCTIVITY_REVIEW_ORIGIN_KIND),
+          eq(issues.originId, sourceIssueId),
+          isNull(issues.hiddenAt),
+        ),
+      )
+      .orderBy(desc(issues.updatedAt), desc(issues.id))
+      .limit(1)
+      .then((rows) => rows[0] ?? null);
+  }
+
   async function countRecentProductivityReviews(
     companyId: string,
     sourceIssueId: string,
@@ -378,6 +431,206 @@ export function productivityReviewService(db: Db, deps?: { enqueueWakeup?: Enque
         ),
       )
       .then((rows) => rows[0]?.count ?? 0);
+  }
+
+  async function hasAssigneeCommentSince(companyId: string, issueId: string, agentId: string, since: Date) {
+    const count = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(issueComments)
+      .where(
+        and(
+          eq(issueComments.companyId, companyId),
+          eq(issueComments.issueId, issueId),
+          eq(issueComments.authorAgentId, agentId),
+          gt(issueComments.createdAt, since),
+        ),
+      )
+      .then((rows) => Number(rows[0]?.count ?? 0));
+    return count > 0;
+  }
+
+  async function hasStatusTransitionSince(
+    companyId: string,
+    issueId: string,
+    since: Date,
+    opts?: { actorAgentId?: string | null },
+  ) {
+    const rows = await db
+      .select({ details: activityLog.details })
+      .from(activityLog)
+      .where(
+        and(
+          eq(activityLog.companyId, companyId),
+          eq(activityLog.entityType, "issue"),
+          eq(activityLog.entityId, issueId),
+          eq(activityLog.action, "issue.updated"),
+          gt(activityLog.createdAt, since),
+          opts?.actorAgentId ? eq(activityLog.agentId, opts.actorAgentId) : undefined,
+        ),
+      )
+      .orderBy(desc(activityLog.createdAt), desc(activityLog.id));
+    return rows.some((row) => Boolean(readStatusTransition(row.details)));
+  }
+
+  async function hasBlockerDeltaSince(companyId: string, issueId: string, since: Date) {
+    const count = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(activityLog)
+      .where(
+        and(
+          eq(activityLog.companyId, companyId),
+          eq(activityLog.entityType, "issue"),
+          eq(activityLog.entityId, issueId),
+          eq(activityLog.action, "issue.blockers_updated"),
+          gt(activityLog.createdAt, since),
+        ),
+      )
+      .then((rows) => Number(rows[0]?.count ?? 0));
+    return count > 0;
+  }
+
+  async function findLatestPostCompletionSuppression(companyId: string, issueId: string) {
+    const rows = await db
+      .select({
+        details: activityLog.details,
+        createdAt: activityLog.createdAt,
+      })
+      .from(activityLog)
+      .where(
+        and(
+          eq(activityLog.companyId, companyId),
+          eq(activityLog.entityType, "issue"),
+          eq(activityLog.entityId, issueId),
+          eq(activityLog.action, PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_ACTION),
+        ),
+      )
+      .orderBy(desc(activityLog.createdAt), desc(activityLog.id))
+      .limit(10);
+    for (const row of rows) {
+      const details = row.details ?? {};
+      if (details.reasonCode !== PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_REASON) continue;
+      const reviewIssueId = typeof details.reviewIssueId === "string" ? details.reviewIssueId : null;
+      const nextEligibleAt = coerceDate(
+        typeof details.nextEligibleAt === "string" ? details.nextEligibleAt : row.createdAt,
+      );
+      const reevaluationWindowMs = readPositiveNumber(details.reevaluationWindowMs);
+      const reaffirmationCount = readPositiveNumber(details.reaffirmationCount);
+      if (!reviewIssueId || !nextEligibleAt || !reevaluationWindowMs || !reaffirmationCount) continue;
+      return {
+        reviewIssueId,
+        nextEligibleAt,
+        reevaluationWindowMs,
+        reaffirmationCount: Math.floor(reaffirmationCount),
+      } satisfies PostCompletionSuppressionState;
+    }
+    return null;
+  }
+
+  async function shouldSuppressPostCompletionReaffirmation(input: {
+    candidate: IssueRow;
+    sourceAgent: AgentRow;
+    evidence: ProductivityReviewEvidence;
+    now: Date;
+  }) {
+    if (input.candidate.status !== "done") return false;
+    if (!isSoftStopTrigger(input.evidence.trigger)) return false;
+
+    const latestReview = await findLatestProductivityReview(input.candidate.companyId, input.candidate.id);
+    if (!latestReview || (latestReview.status !== "done" && latestReview.status !== "cancelled")) return false;
+    const reviewTerminalAt = latestReview.updatedAt;
+
+    const [
+      assigneeCommentSinceReview,
+      assigneeStatusTransitionSinceReview,
+      anyStatusTransitionSinceReview,
+      blockerDeltaSinceReview,
+      previousSuppression,
+    ] = await Promise.all([
+      hasAssigneeCommentSince(input.candidate.companyId, input.candidate.id, input.sourceAgent.id, reviewTerminalAt),
+      hasStatusTransitionSince(input.candidate.companyId, input.candidate.id, reviewTerminalAt, {
+        actorAgentId: input.sourceAgent.id,
+      }),
+      hasStatusTransitionSince(input.candidate.companyId, input.candidate.id, reviewTerminalAt),
+      hasBlockerDeltaSince(input.candidate.companyId, input.candidate.id, reviewTerminalAt),
+      findLatestPostCompletionSuppression(input.candidate.companyId, input.candidate.id),
+    ]);
+
+    if (assigneeCommentSinceReview || assigneeStatusTransitionSinceReview) return false;
+    if (anyStatusTransitionSinceReview || blockerDeltaSinceReview) return false;
+
+    const matchingSuppression = previousSuppression && previousSuppression.reviewIssueId === latestReview.id
+      ? previousSuppression
+      : null;
+
+    if (matchingSuppression && input.now.getTime() < matchingSuppression.nextEligibleAt.getTime()) {
+      logger.info(
+        {
+          companyId: input.candidate.companyId,
+          sourceIssueId: input.candidate.id,
+          sourceIssueIdentifier: input.candidate.identifier,
+          reasonCode: PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_REASON,
+          nextEligibleAt: matchingSuppression.nextEligibleAt.toISOString(),
+          reviewIssueId: latestReview.id,
+        },
+        "productivity review suppression remains active for post-completion reaffirmation loop",
+      );
+      return true;
+    }
+
+    const baseWindowMs = matchingSuppression
+      ? matchingSuppression.reevaluationWindowMs
+      : PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_INITIAL_MS;
+    const nextWindowMs = matchingSuppression
+      ? Math.min(
+        Math.max(baseWindowMs * 2, PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_INITIAL_MS),
+        PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_MAX_MS,
+      )
+      : PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_INITIAL_MS;
+    const nextEligibleAt = new Date(input.now.getTime() + nextWindowMs);
+    const reaffirmationCount = matchingSuppression ? matchingSuppression.reaffirmationCount + 1 : 1;
+
+    await logActivity(db, {
+      companyId: input.candidate.companyId,
+      actorType: "system",
+      actorId: "system",
+      action: PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_ACTION,
+      entityType: "issue",
+      entityId: input.candidate.id,
+      agentId: input.sourceAgent.id,
+      details: {
+        identifier: input.candidate.identifier,
+        sourceIssueStatus: input.candidate.status,
+        trigger: input.evidence.trigger,
+        reasonCode: PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_REASON,
+        reviewIssueId: latestReview.id,
+        reviewIdentifier: latestReview.identifier,
+        reviewStatus: latestReview.status,
+        reviewTerminalAt: reviewTerminalAt.toISOString(),
+        nextEligibleAt: nextEligibleAt.toISOString(),
+        reevaluationWindowMs: nextWindowMs,
+        reaffirmationCount,
+        source: "productivity_review.reconcile",
+        checks: {
+          assigneeCommentSinceReview: false,
+          assigneeStatusTransitionSinceReview: false,
+          statusTransitionSinceReview: false,
+          blockerDeltaSinceReview: false,
+        },
+      },
+    });
+    logger.info(
+      {
+        companyId: input.candidate.companyId,
+        sourceIssueId: input.candidate.id,
+        sourceIssueIdentifier: input.candidate.identifier,
+        reasonCode: PRODUCTIVITY_REVIEW_POST_COMPLETION_SUPPRESSION_REASON,
+        nextEligibleAt: nextEligibleAt.toISOString(),
+        reevaluationWindowMs: nextWindowMs,
+        reviewIssueId: latestReview.id,
+      },
+      "suppressed productivity review creation for post-completion reaffirmation loop",
+    );
+    return true;
   }
 
   async function collectEvidence(
@@ -773,7 +1026,7 @@ export function productivityReviewService(db: Db, deps?: { enqueueWakeup?: Enque
           opts?.companyId ? eq(issues.companyId, opts.companyId) : undefined,
           isNull(issues.hiddenAt),
           isNull(issues.assigneeUserId),
-          inArray(issues.status, ["todo", "in_progress"]),
+          inArray(issues.status, ["todo", "in_progress", "done"]),
           sql`${issues.assigneeAgentId} is not null`,
           sql`${issues.originKind} <> ${PRODUCTIVITY_REVIEW_ORIGIN_KIND}`,
         ),
@@ -804,7 +1057,10 @@ export function productivityReviewService(db: Db, deps?: { enqueueWakeup?: Enque
         result.skipped += 1;
         continue;
       }
-      if (await findRecentResolvedProductivityReview(candidate.companyId, candidate.id, thresholds, now)) {
+      if (
+        candidate.status !== "done" &&
+        await findRecentResolvedProductivityReview(candidate.companyId, candidate.id, thresholds, now)
+      ) {
         result.snoozed += 1;
         continue;
       }
@@ -816,6 +1072,15 @@ export function productivityReviewService(db: Db, deps?: { enqueueWakeup?: Enque
       const evidence = await collectEvidence(candidate, sourceAgent, thresholds, now);
       if (!evidence) {
         result.skipped += 1;
+        continue;
+      }
+      if (await shouldSuppressPostCompletionReaffirmation({
+        candidate,
+        sourceAgent,
+        evidence,
+        now,
+      })) {
+        result.snoozed += 1;
         continue;
       }
       let prefix = prefixCache.get(candidate.companyId);

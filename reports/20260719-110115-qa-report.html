@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DeepSeek / Bonsai QA 보고서</title>
+  <style>
+    body{margin:0;background:#f5f7fa;color:#17202a;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:920px;margin:36px auto;padding:0 20px}
+    section{background:#fff;border:1px solid #d8dee6;border-radius:8px;padding:24px;margin:16px 0}h1,h2{margin:0 0 12px}h1{font-size:26px}h2{font-size:18px}
+    .pass{color:#137333;font-weight:700}.fail{color:#b3261e;font-weight:700}.pending{color:#b06000;font-weight:700}code{background:#eef1f5;padding:2px 5px;border-radius:4px}
+    table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #e3e7ec;text-align:left}
+  </style>
+</head>
+<body><main>
+  <section><h1>QA 결과</h1><p class="pass">PASS</p><p>로컬 운영, 폴백 경로, OpenRouter DeepSeek 실호출이 모두 확인되었습니다.</p></section>
+  <section><h2>검증표</h2><table><tr><th>검증</th><th>결과</th></tr><tr><td>전체 Vitest</td><td class="pass">통과, 종료 코드 0</td></tr><tr><td>전체 TypeScript 타입체크</td><td class="pass">통과</td></tr><tr><td>전체 프로덕션 빌드</td><td class="pass">통과</td></tr><tr><td>어댑터 테스트</td><td class="pass">19건 통과</td></tr><tr><td>댓글 깨우기 복구 테스트</td><td class="pass">9건 통과</td></tr><tr><td>로컬 Bonsai 실호출</td><td class="pass">BONSAI_FALLBACK_OK</td></tr><tr><td>127.0.0.1:3100</td><td class="pass">health ok</td></tr><tr><td>100.71.248.32:3100</td><td class="pass">health ok</td></tr><tr><td>HAHA 평문 API 키</td><td class="pass">0개</td></tr><tr><td>OpenRouter DeepSeek 실호출</td><td class="pass">DEEPSEEK_OPENROUTER_OK, 폴백 없음</td></tr></table></section>
+  <section><h2>보안</h2><p><code>.env</code>와 <code>service.env</code> 권한은 <code>0600</code>입니다. 에이전트 JWT 비밀키는 1회 생성 후 재시작 시 유지됩니다. 따라서 일반 재시작 때문에 매번 로그인할 필요가 없습니다.</p></section>
+  <section><h2>잔여 위험</h2><p>실제 업무의 응답 품질과 비용은 운영 지표로 계속 확인해야 합니다. 또한 도구가 필요한 개발 업무에는 완성형 도구 런타임을 별도로 연결해야 합니다.</p></section>
+</main></body></html>

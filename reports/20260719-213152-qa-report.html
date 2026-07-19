@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paperclip 포크 CI QA 보고서</title>
+  <style>
+    :root { --bg:#f4f6f8; --panel:#fff; --ink:#17202a; --muted:#667085; --line:#d0d5dd; --pass:#137a4b; --pending:#b05a00; --fail:#b42318; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    header { background:#101828; color:#fff; padding:30px 24px; } header div, main { max-width:1000px; margin:auto; }
+    h1 { margin:0 0 6px; font-size:27px; letter-spacing:0; } h2 { margin:28px 0 10px; font-size:20px; letter-spacing:0; }
+    main { padding:24px 24px 48px; } .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:18px; margin:10px 0; }
+    .badge { display:inline-block; padding:3px 10px; border-radius:999px; color:var(--pass); background:#ecfdf3; font-size:13px; font-weight:750; }
+    table { width:100%; border-collapse:collapse; background:#fff; } th,td { padding:10px; border:1px solid var(--line); text-align:left; vertical-align:top; } th { background:#eef2f6; }
+    .pass { color:var(--pass); font-weight:700; } .pending { color:var(--pending); font-weight:700; } code { background:#eef2f6; padding:2px 5px; border-radius:4px; }
+  </style>
+</head>
+<body>
+  <header><div><h1>Paperclip 포크 CI QA 보고서</h1><p>QA · 2026-07-19 · <span class="badge">Pass</span></p></div></header>
+  <main>
+    <h2>판정</h2>
+    <div class="panel"><strong class="pass">Pass.</strong> 요청 범위가 구현되었고 로컬에서 CI와 같은 핵심 명령이 모두 성공했습니다. GitHub push 후 같은 워크플로의 원격 성공을 추가 확인합니다.</div>
+    <h2>검토 범위</h2>
+    <div class="panel">사양 <code>specs/fork-ci-and-operations-doc-spec.md</code>, 워크플로, 운영 문서, 작업 기록, Obsidian 노트, 개인 절대경로 정리를 검토했습니다.</div>
+    <h2>검증 증적</h2>
+    <table>
+      <tr><th>검증</th><th>결과</th><th>근거</th></tr>
+      <tr><td>Workflow YAML</td><td class="pass">Pass</td><td>Ruby YAML parser</td></tr>
+      <tr><td>Frozen install</td><td class="pass">Pass</td><td>lockfile up to date</td></tr>
+      <tr><td>Forbidden tokens</td><td class="pass">Pass</td><td>개인 절대경로 3건 정리 후 0건</td></tr>
+      <tr><td>Typecheck</td><td class="pass">Pass</td><td>27/28 workspace 범위 성공</td></tr>
+      <tr><td>Full tests</td><td class="pass">Pass</td><td>server 1,188 tests 포함 전체 runner 성공; macOS SSH fixture만 의도적 skip</td></tr>
+      <tr><td>Production build</td><td class="pass">Pass</td><td>server, UI, CLI, adapters, plugins 성공</td></tr>
+      <tr><td>Whitespace</td><td class="pass">Pass</td><td><code>git diff --check</code></td></tr>
+    </table>
+    <h2>발견 사항</h2>
+    <div class="panel">차단 이슈 없음. UI 빌드에 기존 대형 chunk 경고가 있으나 빌드 성공이며 이번 CI 변경의 회귀는 아닙니다.</div>
+    <h2>남은 위험</h2>
+    <div class="panel"><span class="pending">비차단:</span> GitHub-hosted Node.js 24 환경은 push 후 원격 실행으로 최종 확인합니다. CI는 모델 응답 품질이나 실제 Cloudflare 배포를 검증하지 않습니다.</div>
+  </main>
+</body>
+</html>

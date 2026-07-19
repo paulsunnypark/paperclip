@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepSeek / Bonsai 안정화 계획</title>
+  <style>
+    :root{--bg:#f5f7fa;--panel:#fff;--ink:#17202a;--muted:#667085;--line:#d8dee6;--green:#137a4b;--orange:#b05a00;--red:#b42318;--blue:#175cd3}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{padding:32px 24px;background:#101828;color:#fff}header div,main{max-width:1040px;margin:auto}h1{font-size:28px;margin:0 0 6px;letter-spacing:0}h2{font-size:20px;margin:30px 0 10px;letter-spacing:0}.sub{color:#cbd5e1}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px}.card{border-left:5px solid var(--blue)}main{padding:26px 24px 48px}.flow{display:flex;gap:8px;align-items:center;overflow:auto}.node{min-width:150px;padding:12px;border:1px solid #98a2b3;border-radius:6px;text-align:center;background:#fff;font-weight:700}.arrow{font-size:20px;color:var(--muted)}table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:11px 12px;border:1px solid var(--line);text-align:left;vertical-align:top}th{background:#eef2f6}.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}.pass{color:var(--green);background:#ecfdf3}.pending{color:var(--orange);background:#fff4e5}.fail{color:var(--red);background:#fef3f2}code{background:#eef2f6;padding:2px 5px;border-radius:4px}.note{border-left:4px solid var(--orange);background:#fffbeb;padding:12px 14px}@media(max-width:700px){.grid{grid-template-columns:1fr}table{display:block;overflow:auto}}
+  </style>
+</head>
+<body>
+  <header><div><h1>DeepSeek / Bonsai 안정화 계획</h1><div class="sub">Archi · 2026-07-19 · HAHA agent model routing</div></div></header>
+  <main>
+    <div class="panel"><strong>결론:</strong> 어려운 일은 OpenRouter DeepSeek V4 Pro가 먼저 처리합니다. 문제가 생기면 이미 상시 실행 중인 로컬 Bonsai 27B가 이어받습니다. 저비용 작업은 반대로 Bonsai가 먼저 처리합니다.</div>
+    <h2>동작 흐름</h2>
+    <div class="panel flow"><div class="node">업무 난이도 선택</div><span class="arrow">→</span><div class="node">기본 모델 호출</div><span class="arrow">→</span><div class="node">오류·시간 초과</div><span class="arrow">→</span><div class="node">예비 모델 1회</div><span class="arrow">→</span><div class="node">결과 기록</div></div>
+    <h2>역할별 설정</h2>
+    <table><thead><tr><th>업무</th><th>기본</th><th>폴백</th></tr></thead><tbody>
+      <tr><td>CEO·CTO·고난도 개발</td><td>DeepSeek V4 Pro</td><td>Bonsai 27B</td></tr>
+      <tr><td>QA·요약·반복 작업</td><td>Bonsai 27B</td><td>DeepSeek V4 Pro</td></tr>
+      <tr><td>cheap 프로필</td><td>Bonsai 27B</td><td>DeepSeek V4 Pro</td></tr>
+    </tbody></table>
+    <h2>확인된 상태</h2>
+    <div class="grid">
+      <div class="card"><strong>로컬 Bonsai</strong><p><span class="pass badge">실행 중</span></p><p><code>127.0.0.1:18767/v1</code><br><code>Ternary-Bonsai-27B-Q2_0.gguf</code></p></div>
+      <div class="card"><strong>OpenRouter DeepSeek</strong><p><span class="pending badge">키 필요</span></p><p><code>deepseek/deepseek-v4-pro</code><br>정확한 모델 ID 확인 완료</p></div>
+      <div class="card"><strong>Mac 성능</strong><p><span class="pass badge">사용 가능</span></p><p>M4 / 32GB<br>간단한 실측 약 11.9 tokens/s</p></div>
+      <div class="card"><strong>현재 오류 원인</strong><p><span class="fail badge">수정 대상</span></p><p>잘못된 cheap 프로필 조합과 동시 요청 시 로컬 서버 대기·fetch 실패</p></div>
+    </div>
+    <h2>구현 순서</h2>
+    <table><thead><tr><th>단계</th><th>작업</th><th>완료 기준</th></tr></thead><tbody>
+      <tr><td>P1</td><td>어댑터 기본값·cheap 프로필 수정</td><td>모델과 endpoint가 함께 전환</td></tr>
+      <tr><td>P2</td><td>시간 초과 후 새 연결로 폴백</td><td>cloud timeout 테스트 통과</td></tr>
+      <tr><td>P3</td><td>API 키 평문 입력 제거</td><td>서비스 secret 파일만 사용</td></tr>
+      <tr><td>P4</td><td>HAHA 역할별 설정 적용</td><td>고난도/저비용 lane 분리</td></tr>
+      <tr><td>P5</td><td>실제 Bonsai·전체 테스트</td><td>운영 smoke와 회귀 검사 통과</td></tr>
+    </tbody></table>
+    <h2>운영자 조치</h2>
+    <div class="note">OpenRouter를 실제 기본 모델로 활성화하려면 <code>OPENROUTER_API_KEY</code> 한 개가 필요합니다. 키가 없거나 잘못되어도 로컬 Bonsai로 계속 동작하도록 구현합니다.</div>
+  </main>
+</body>
+</html>

@@ -6,7 +6,8 @@ import { queryKeys } from "../lib/queryKeys";
 import { getRememberedInvitePath } from "../lib/invite-memory";
 import { Button } from "@/components/ui/button";
 import { AsciiArtAnimation } from "@/components/AsciiArtAnimation";
-import { Sparkles } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
+import { externalServiceLinks } from "../lib/externalServiceLinks";
 
 type AuthMode = "sign_in" | "sign_up";
 
@@ -77,9 +78,19 @@ export function AuthPage() {
       {/* Left half — form */}
       <div className="w-full md:w-1/2 flex flex-col overflow-y-auto">
         <div className="w-full max-w-md mx-auto my-auto px-8 py-12">
-          <div className="flex items-center gap-2 mb-8">
-            <Sparkles className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Paperclip</span>
+          <div className="mb-8 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-medium">Paperclip</span>
+            </div>
+            {externalServiceLinks.portal && (
+              <Button variant="outline" size="sm" asChild>
+                <a href={externalServiceLinks.portal}>
+                  <ArrowLeft className="h-4 w-4" />
+                  포털로 돌아가기
+                </a>
+              </Button>
+            )}
           </div>
 
           <h1 className="text-xl font-semibold">

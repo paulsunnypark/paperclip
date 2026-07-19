@@ -9,17 +9,23 @@ import { listOllamaModels } from "./server/models.js";
 import { testEnvironment } from "./server/test.js";
 
 export const type = "ollama_local";
-export const label = "Ollama (local)";
+export const label = "Local / Cloud failover";
 
 export const DEFAULT_OLLAMA_BASE_URL = "http://127.0.0.1:11434";
-export const DEFAULT_OLLAMA_MODEL = "gemma4-agent:e4b";
+export const DEFAULT_OLLAMA_MODEL = "qwen3:14b-q4_K_M";
+export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+export const DEEPSEEK_V4_PRO_MODEL = "deepseek/deepseek-v4-pro";
+export const BONSAI_BASE_URL = "http://127.0.0.1:18767/v1";
+export const BONSAI_MODEL = "Ternary-Bonsai-27B-Q2_0.gguf";
+export const DEFAULT_ADAPTER_BASE_URL = OPENROUTER_BASE_URL;
+export const DEFAULT_ADAPTER_API_FORMAT = "openai";
+export const DEFAULT_ADAPTER_MODEL = DEEPSEEK_V4_PRO_MODEL;
 export const HIGH_PERFORMANCE_OLLAMA_MODEL = "kimi-k2.6";
 
 export const models: AdapterModel[] = [
-  { id: "gemma4-agent:e4b", label: "Gemma 4 Agent e4b" },
-  { id: "gemma4-agent:26b", label: "Gemma 4 Agent 26b" },
-  { id: "gemma4:e4b", label: "Gemma 4 e4b" },
-  { id: "gemma4:26b", label: "Gemma 4 26b" },
+  { id: DEEPSEEK_V4_PRO_MODEL, label: "DeepSeek V4 Pro (OpenRouter)" },
+  { id: BONSAI_MODEL, label: "Ternary Bonsai 27B Q2 (local llama-server)" },
+  { id: "qwen3:14b-q4_K_M", label: "Qwen3 14B Q4_K_M" },
   { id: HIGH_PERFORMANCE_OLLAMA_MODEL, label: "Kimi K2.6 (local Ollama tag)" },
 ];
 
@@ -27,9 +33,13 @@ export const modelProfiles: AdapterModelProfileDefinition[] = [
   {
     key: "cheap",
     label: "Cheap",
-    description: "Use the local Gemma e4b agent model for low-cost QA, summarization, and repetitive work.",
+    description: "Use local Bonsai 27B first, with DeepSeek V4 Pro as the recovery route.",
     adapterConfig: {
-      model: DEFAULT_OLLAMA_MODEL,
+      apiFormat: "openai",
+      baseUrl: BONSAI_BASE_URL,
+      model: BONSAI_MODEL,
+      fallbackBaseUrl: OPENROUTER_BASE_URL,
+      fallbackModel: DEEPSEEK_V4_PRO_MODEL,
     },
     source: "adapter_default",
   },
@@ -40,32 +50,41 @@ export const agentConfigurationDoc = `# ollama_local agent configuration
 Adapter: ollama_local
 
 Use when:
-- You want Paperclip to call a locally running Ollama model over HTTP.
-- You need low-cost local QA, summarization, triage, or repetitive text work.
-- You want local model routing such as gemma4-agent:e4b or a local Kimi tag.
+- You want reliable cloud-first routing with a local model fallback.
+- You need low-cost local QA, summarization, triage, or repetitive text work through Bonsai.
+- You want a locally running Ollama or OpenAI-compatible llama-server model.
 
 Don't use when:
 - The agent must edit files or run shell tools by itself. This adapter is a chat/completion bridge, not a coding-tool runtime.
-- You need OpenRouter-hosted models such as deepseek/deepseek-v4-pro. Use opencode_local or pi_local for those.
 - Ollama is not running on the host or reachable through baseUrl.
 
 Core fields:
-- baseUrl (string, optional): Ollama base URL. Defaults to ${DEFAULT_OLLAMA_BASE_URL}.
-- model (string, required): Ollama model tag. Defaults to ${DEFAULT_OLLAMA_MODEL}.
+- baseUrl (string, optional): primary endpoint. Defaults to ${DEFAULT_ADAPTER_BASE_URL}.
+- apiFormat ("ollama" | "openai", optional): protocol of the primary endpoint. Defaults to "${DEFAULT_ADAPTER_API_FORMAT}".
+- model (string, required): model tag/id understood by the primary endpoint. Defaults to ${DEFAULT_ADAPTER_MODEL}.
 - systemPrompt (string, optional): system instruction sent to Ollama.
 - promptTemplate (string, optional): Paperclip wake prompt template.
 - temperature (number, optional): Ollama generation temperature.
 - topP (number, optional): Ollama top_p option.
 - numCtx (number, optional): Ollama context size option.
+- numPredict (number, optional): Ollama generated token budget. Defaults to 1024.
+- continuationAttempts (number, optional): bounded continuation calls when Ollama stops because of length. Defaults to 2.
 - keepAlive (string, optional): Ollama keep_alive value, for example "10m".
 - contextMessages (number, optional): number of prior session messages to retain. Defaults to 8.
 - includeContextJson (boolean, optional): include Paperclip runtime context JSON in the prompt. Defaults to true.
-- timeoutSec (number, optional): request timeout in seconds. Defaults to 300.
+- timeoutSec (number, optional): primary request timeout in seconds. Defaults to 600.
+- fallbackTimeoutSec (number, optional): fallback request timeout in seconds. Defaults to 900.
+
+Remote credential:
+- OPENROUTER_API_KEY must be supplied by the Paperclip server environment. Plaintext adapter config fields are intentionally unsupported.
+
+Fallback fields (used on provider, network, model, empty response, or timeout failure):
+- fallbackModel (string, optional): model id on the fallback OpenAI-compatible endpoint.
+- fallbackBaseUrl (string, optional): fallback OpenAI-compatible base URL.
 
 Recommended routing:
-- QA / summary / repetitive low-cost worker: model = "gemma4-agent:e4b"
-- Local high-performance worker: model = your local Kimi K2.6 Ollama tag, for example "kimi-k2.6"
-- CEO / architect / hard Dev with OpenRouter DeepSeek: use opencode_local with the OpenRouter model, not this adapter.
+- CEO / architect / hard Dev: ${DEEPSEEK_V4_PRO_MODEL} at ${OPENROUTER_BASE_URL}; fallback ${BONSAI_MODEL} at ${BONSAI_BASE_URL}.
+- QA / summary / repetitive worker: ${BONSAI_MODEL} at ${BONSAI_BASE_URL}; fallback ${DEEPSEEK_V4_PRO_MODEL} at ${OPENROUTER_BASE_URL}.
 `;
 
 export function getConfigSchema(): AdapterConfigSchema {
@@ -73,25 +92,36 @@ export function getConfigSchema(): AdapterConfigSchema {
     fields: [
       {
         key: "baseUrl",
-        label: "Ollama base URL",
+        label: "Primary base URL",
         type: "text",
-        default: DEFAULT_OLLAMA_BASE_URL,
-        hint: "Usually http://127.0.0.1:11434 on the Paperclip host.",
+        default: DEFAULT_ADAPTER_BASE_URL,
+        hint: `Cloud default: ${OPENROUTER_BASE_URL}. Local Bonsai: ${BONSAI_BASE_URL}. Ollama: ${DEFAULT_OLLAMA_BASE_URL}.`,
+      },
+      {
+        key: "apiFormat",
+        label: "API format",
+        type: "select",
+        default: DEFAULT_ADAPTER_API_FORMAT,
+        options: [
+          { label: "Ollama (/api/chat)", value: "ollama" },
+          { label: "OpenAI-compatible (/chat/completions)", value: "openai" },
+        ],
+        hint: "Use openai for OpenRouter or llama.cpp llama-server. Use ollama only for /api/chat.",
       },
       {
         key: "model",
         label: "Model",
         type: "combobox",
-        default: DEFAULT_OLLAMA_MODEL,
+        default: DEFAULT_ADAPTER_MODEL,
         required: true,
         options: models.map((model) => ({ label: model.label, value: model.id })),
-        hint: "Use an installed Ollama tag. The environment test checks /api/tags.",
+        hint: "Cloud model ID or a model exposed by the configured local endpoint.",
       },
       {
         key: "systemPrompt",
         label: "System prompt",
         type: "textarea",
-        default: "You are a local Paperclip worker. Be concise, concrete, and update the board through your final response.",
+        default: "You are a local Paperclip worker. Be concrete and complete. Do not stop mid-sentence; finish the final response.",
       },
       {
         key: "promptTemplate",
@@ -115,9 +145,32 @@ export function getConfigSchema(): AdapterConfigSchema {
       },
       { key: "temperature", label: "Temperature", type: "number", default: 0.2 },
       { key: "topP", label: "Top P", type: "number", default: 0.9 },
-      { key: "numCtx", label: "Context size", type: "number", default: 0 },
-      { key: "keepAlive", label: "Keep alive", type: "text", default: "10m" },
-      { key: "timeoutSec", label: "Timeout seconds", type: "number", default: 300 },
+      { key: "numCtx", label: "Context size", type: "number", default: 8192 },
+      { key: "numPredict", label: "Output token budget", type: "number", default: 1024 },
+      { key: "continuationAttempts", label: "Continuation attempts", type: "number", default: 2 },
+      { key: "keepAlive", label: "Keep alive", type: "text", default: "4h" },
+      { key: "timeoutSec", label: "Timeout seconds", type: "number", default: 600 },
+      {
+        key: "fallbackModel",
+        label: "Fallback model",
+        type: "text",
+        default: BONSAI_MODEL,
+        hint: "Local Bonsai is the cloud-first default fallback. Empty disables fallback.",
+      },
+      {
+        key: "fallbackBaseUrl",
+        label: "Fallback base URL",
+        type: "text",
+        default: BONSAI_BASE_URL,
+        hint: "OpenAI-compatible endpoint for the fallback provider.",
+      },
+      {
+        key: "fallbackTimeoutSec",
+        label: "Fallback timeout seconds",
+        type: "number",
+        default: 900,
+        hint: "The fallback gets its own timeout so a primary timeout cannot cancel recovery.",
+      },
     ],
   };
 }

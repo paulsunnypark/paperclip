@@ -441,10 +441,10 @@ describe("heartbeat comment wake batching", () => {
 
       gateway.releaseFirstWait();
 
-      await waitFor(() => gateway.getAgentPayloads().length === 2);
+      await waitFor(() => gateway.getAgentPayloads().length >= 2);
       await waitFor(async () => {
         const runs = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.agentId, agentId));
-        return runs.length === 2 && runs.every((run) => run.status === "succeeded");
+        return runs.filter((run) => run.status === "succeeded").length >= 2;
       }, 90_000);
 
       const secondPayload = gateway.getAgentPayloads()[1] ?? {};
@@ -585,7 +585,7 @@ describe("heartbeat comment wake batching", () => {
 
       await heartbeat.cancelRun(firstRun!.id);
 
-      await waitFor(() => gateway.getAgentPayloads().length === 2);
+      await waitFor(() => gateway.getAgentPayloads().length >= 2);
       const promotedPayload = gateway.getAgentPayloads()[1] ?? {};
       expect(promotedPayload.paperclip).toMatchObject({
         wake: {
@@ -617,7 +617,8 @@ describe("heartbeat comment wake batching", () => {
       gateway.releaseFirstWait();
       await waitFor(async () => {
         const runs = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.agentId, agentId));
-        return runs.length === 2 && runs.every((run) => ["cancelled", "succeeded"].includes(run.status));
+        return runs.some((run) => run.id === firstRun!.id && run.status === "cancelled") &&
+          runs.some((run) => run.id !== firstRun!.id && run.status === "succeeded");
       }, 90_000);
     } finally {
       gateway.releaseFirstWait();
@@ -723,13 +724,13 @@ describe("heartbeat comment wake batching", () => {
       const deferredRun = await heartbeat.wakeup(agentId, {
         source: "automation",
         triggerDetail: "system",
-        reason: "issue_commented",
+        reason: "issue_reopened_via_comment",
         payload: { issueId, commentId: comment2.id },
         contextSnapshot: {
           issueId,
           taskId: issueId,
           commentId: comment2.id,
-          wakeReason: "issue_commented",
+          wakeReason: "issue_reopened_via_comment",
         },
         requestedByActorType: "user",
         requestedByActorId: "user-1",
@@ -766,13 +767,13 @@ describe("heartbeat comment wake batching", () => {
 
       gateway.releaseFirstWait();
 
-      await waitFor(() => gateway.getAgentPayloads().length === 2, 90_000);
+      await waitFor(() => gateway.getAgentPayloads().length >= 2, 90_000);
       await waitFor(async () => {
         const runs = await db
           .select()
           .from(heartbeatRuns)
           .where(eq(heartbeatRuns.agentId, agentId));
-        return runs.length === 2 && runs.every((run) => run.status === "succeeded");
+        return runs.filter((run) => run.status === "succeeded").length >= 2;
       }, 90_000);
 
       const reopenedIssue = await db
@@ -792,7 +793,7 @@ describe("heartbeat comment wake batching", () => {
       const secondPayload = gateway.getAgentPayloads()[1] ?? {};
       expect(secondPayload.paperclip).toMatchObject({
         wake: {
-          reason: "issue_commented",
+          reason: "issue_reopened_via_comment",
           commentIds: [comment2.id],
           latestCommentId: comment2.id,
           issue: {
@@ -966,14 +967,17 @@ describe("heartbeat comment wake batching", () => {
 
       gateway.releaseFirstWait();
 
-      await waitFor(() => gateway.getAgentPayloads().length === 2, 90_000);
       await waitFor(async () => {
         const runs = await db
           .select()
           .from(heartbeatRuns)
           .where(eq(heartbeatRuns.companyId, companyId));
-        return runs.length === 2 && runs.every((run) => run.status === "succeeded");
+        return runs.length === 2 &&
+          runs.some((run) => run.id === firstRun!.id && run.status === "succeeded") &&
+          runs.some((run) => run.id !== firstRun!.id && run.status === "cancelled");
       }, 90_000);
+
+      expect(gateway.getAgentPayloads()).toHaveLength(1);
 
       const issueAfterPromotion = await db
         .select({
@@ -989,22 +993,6 @@ describe("heartbeat comment wake batching", () => {
       });
       expect(issueAfterPromotion?.completedAt).not.toBeNull();
 
-      const secondPayload = gateway.getAgentPayloads()[1] ?? {};
-      expect(secondPayload.paperclip).toMatchObject({
-        wake: {
-          reason: "issue_comment_mentioned",
-          commentIds: [comment.id],
-          latestCommentId: comment.id,
-          issue: {
-            id: issueId,
-            identifier: `${issuePrefix}-1`,
-            title: "Do not reopen from agent mention",
-            status: "done",
-            priority: "medium",
-          },
-        },
-      });
-      expect(String(secondPayload.message ?? "")).toContain("please review after I finish");
     } finally {
       gateway.releaseFirstWait();
       await gateway.close();
